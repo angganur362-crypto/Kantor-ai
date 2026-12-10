@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { CAHAYA_AMBIEN, LAMPU_PER_PRESET, SEMUA_LAMPU, WARNA_LATAR } from '../lib/preset';
-import { langkahLerp, TARGET_DEFAULT, tujuanTercapai } from '../lib/kamera';
+import { langkahLerp, POSISI_DEFAULT, TARGET_DEFAULT, tujuanTercapai } from '../lib/kamera';
 import { animasiUntukSakelar, cariKarakter, labelTampil, objekUntukSakelar } from '../lib/interaksi';
 import { dekatTangga, jalurKeSlot, jepitDelta, KECEPATAN_JALAN, keadaanGerak, panjangJalur, posisiDiJalur } from '../lib/gerak';
 import slots from '../data/slots.json';
@@ -229,6 +229,18 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   const { camera, controls } = useThree();
   const goalRef = useRef(null);
 
+  // Inisialisasi SEKALI setelah OrbitControls terpasang: tegakkan kamera
+  // (up +Y), posisikan di default, arahkan ke pusat gedung, lalu sinkronkan
+  // OrbitControls. Ini memastikan horizon lurus dan gedung tegak sejak awal.
+  useEffect(() => {
+    if (!controls) return;
+    camera.up.set(0, 1, 0);
+    camera.position.set(...POSISI_DEFAULT);
+    controls.target.set(...TARGET_DEFAULT);
+    camera.lookAt(...TARGET_DEFAULT);
+    controls.update();
+  }, [controls, camera]);
+
   useEffect(() => {
     if (goal) goalRef.current = goal;
   }, [goal, goalKey]);
@@ -239,12 +251,9 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
     if (!g) return;
     const pos = [camera.position.x, camera.position.y, camera.position.z];
     const tgt = [controls.target.x, controls.target.y, controls.target.z];
-    const hasil = langkahLerp(pos, tgt, g.posisi, g.target, 0.08);
+    const hasil = langkahLerp(pos, tgt, g.posisi, g.target, 0.12);
     camera.position.set(...hasil.posisi);
     controls.target.set(...hasil.target);
-    // Sinkronkan OrbitControls setelah posisi/target diubah agar tidak
-    // melawan lerp (damping) dan tujuan benar-benar tercapai.
-    controls.update();
     if (tujuanTercapai(hasil.posisi, hasil.target, g.posisi, g.target)) {
       goalRef.current = null;
     }
@@ -284,9 +293,9 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       }}
     >
       {/* Cahaya ambien: angkat bayangan agar warna material terlihat (lihat lib/preset).
-          Intensitas dijaga rendah (0.35) agar warna tidak tercuci jadi putih —
+          Intensitas dijaga rendah (0.25) agar warna tidak tercuci jadi putih —
           hijau tanah dan krem plaza harus tetap terbaca. */}
-      <ambientLight intensity={0.35} />
+      <ambientLight intensity={0.25} />
       <hemisphereLight skyColor={ambien.langit} groundColor={ambien.tanah} intensity={ambien.intensitas} />
       <Suspense fallback={null}>
         <Model
