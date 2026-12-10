@@ -36,12 +36,11 @@ export const SEMUA_LAMPU = [
   'Cahaya_Malam_L1', 'Cahaya_Malam_L2'
 ];
 
-// Warna material yang hilang di ekspor .glb: keempat material ini memakai
-// tekstur Noise prosedural di Blender, yang tidak ikut terekspor sehingga
-// baseColor-nya kosong dan three.js menampilkannya putih. Kompensasi di
-// aplikasi (sama seperti langit yang dibuat ulang dari preset_cahaya.json).
-// Nilai rekomendasi Muse: hijau rumput, krem plaza, abu trotoar, cokelat setapak.
-export const WARNA_MATERIAL_HILANG = {
+// Warna 4 material Noise (rumput/plaza/trotoar/setapak) kini tersimpan langsung
+// sebagai baseColorFactor di kantor-ai.glb (diperbaiki di Blender), jadi tidak
+// lagi dikompensasi di aplikasi. Nilai di bawah ini sama dengan warna .glb,
+// dicatat sebagai acuan bila warna perlu diubah di Blender.
+export const WARNA_MATERIAL_GLB = {
   Rumput_Taman: '#4d7c4a',
   Plaza_Prosedural: '#b8b0a4',
   Trotoar_Prosedural: '#9a9a9e',
