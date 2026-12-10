@@ -1,0 +1,17 @@
+# Blueprint Render untuk Kantor AI (https://render.com).
+# Deploy gratis: Web Service Node, build frontend (Vite) lalu jalankan Express
+# yang menyajikan dist/ + API di origin yang sama.
+# Catatan paket gratis: disk bersifat sementara — data tugas/agen/proyek yang
+# dibuat di aplikasi akan kembali ke keadaan awal bila service restart atau
+# deploy ulang; dan service tidur setelah 15 menit tanpa kunjungan (bangun
+# kembali sekitar satu menit saat dibuka lagi). Untuk data yang tetap
+# tersimpan, pakai paket berbayar dengan Persistent Disk.
+services:
+  - type: web
+    name: kantor-ai
+    env: node
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production

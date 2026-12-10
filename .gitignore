@@ -1,0 +1,17 @@
+# Dependensi dan hasil build (dibangun ulang saat deploy)
+node_modules/
+dist/
+
+# Data runtime (dibuat server saat berjalan; berkas acuan tetap ikut repo)
+data/*
+!data/slots.json
+!data/preset_cahaya.json
+!data/koordinat_terukur.json
+
+# Log dan artefak lokal
+*.log
+code-tunnel.log
+cloudflared.log
+tahap*_log.txt
+.vscode/
+.DS_Store

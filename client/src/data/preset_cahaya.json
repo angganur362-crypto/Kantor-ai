@@ -1,0 +1,37 @@
+{
+  "siang": {
+    "jam": "06:00-15:00",
+    "matahari": "Matahari_Siang",
+    "world": "World",
+    "matahari_energi": 3.0,
+    "interior": [
+      "Cahaya_Interior_L1",
+      "Cahaya_Interior_L2",
+      "Cahaya_Resepsionis"
+    ],
+    "agen": "kerja"
+  },
+  "sore": {
+    "jam": "15:00-18:00",
+    "matahari": "Matahari_Sore",
+    "world": "World_Sore",
+    "matahari_energi": 2.0,
+    "interior": [
+      "Cahaya_Interior_L1",
+      "Cahaya_Interior_L2",
+      "Cahaya_Resepsionis"
+    ],
+    "agen": "kerja"
+  },
+  "malam": {
+    "jam": "18:00-06:00",
+    "matahari": "Bulan_Malam",
+    "world": "World_Malam",
+    "matahari_energi": 0.25,
+    "interior": [
+      "Cahaya_Malam_L1",
+      "Cahaya_Malam_L2"
+    ],
+    "agen": "istirahat, lembur jika pekerjaan belum selesai"
+  }
+}

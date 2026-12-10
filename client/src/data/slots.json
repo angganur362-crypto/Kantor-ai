@@ -1,0 +1,156 @@
+[
+  {
+    "nama": "Slot_Angga",
+    "x": -6,
+    "y": -4.95,
+    "z": 5.1,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 2",
+    "area": "Pimpinan",
+    "status": "aktif",
+    "nama_karakter": "Angga"
+  },
+  {
+    "nama": "Slot_Bagas",
+    "x": -6,
+    "y": -0.95,
+    "z": 5.1,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 2",
+    "area": "Pimpinan",
+    "status": "aktif",
+    "nama_karakter": "Bagas"
+  },
+  {
+    "nama": "Slot_Citra",
+    "x": -6,
+    "y": 3.05,
+    "z": 5.1,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 2",
+    "area": "Pimpinan",
+    "status": "aktif",
+    "nama_karakter": "Citra"
+  },
+  {
+    "nama": "Slot_Dimas",
+    "x": 3,
+    "y": -4.95,
+    "z": 5.1,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 2",
+    "area": "Pimpinan",
+    "status": "aktif",
+    "nama_karakter": "Dimas"
+  },
+  {
+    "nama": "Slot_Kirana",
+    "x": 3,
+    "y": -0.95,
+    "z": 5.1,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 2",
+    "area": "Pimpinan",
+    "status": "aktif",
+    "nama_karakter": "Kirana"
+  },
+  {
+    "nama": "Slot_Cadangan_2",
+    "x": 3,
+    "y": 3.05,
+    "z": 5.1,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 2",
+    "area": "Pimpinan",
+    "status": "kosong",
+    "nama_karakter": ""
+  },
+  {
+    "nama": "Slot_Laras",
+    "x": -6,
+    "y": -4.95,
+    "z": 0.8,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 1",
+    "area": "Produksi",
+    "status": "aktif",
+    "nama_karakter": "Laras"
+  },
+  {
+    "nama": "Slot_Nadia",
+    "x": -6,
+    "y": -0.95,
+    "z": 0.8,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 1",
+    "area": "Produksi",
+    "status": "aktif",
+    "nama_karakter": "Nadia"
+  },
+  {
+    "nama": "Slot_Raka",
+    "x": -6,
+    "y": 3.05,
+    "z": 0.8,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 1",
+    "area": "Produksi",
+    "status": "aktif",
+    "nama_karakter": "Raka"
+  },
+  {
+    "nama": "Slot_Sinta",
+    "x": -6,
+    "y": 7.05,
+    "z": 0.8,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 1",
+    "area": "Produksi",
+    "status": "aktif",
+    "nama_karakter": "Sinta"
+  },
+  {
+    "nama": "Slot_Yoga",
+    "x": 3,
+    "y": -4.95,
+    "z": 0.8,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 1",
+    "area": "Produksi",
+    "status": "aktif",
+    "nama_karakter": "Yoga"
+  },
+  {
+    "nama": "Slot_Vina",
+    "x": 3,
+    "y": -0.95,
+    "z": 0.8,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 1",
+    "area": "Produksi",
+    "status": "aktif",
+    "nama_karakter": "Vina"
+  },
+  {
+    "nama": "Slot_Budi",
+    "x": 3,
+    "y": 3.05,
+    "z": 0.8,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 1",
+    "area": "Produksi",
+    "status": "aktif",
+    "nama_karakter": "Budi"
+  },
+  {
+    "nama": "Slot_Cadangan_1",
+    "x": 3,
+    "y": 7.05,
+    "z": 0.8,
+    "rotasi_z": 0.0,
+    "lantai": "Lantai 1",
+    "area": "Produksi",
+    "status": "kosong",
+    "nama_karakter": ""
+  }
+]

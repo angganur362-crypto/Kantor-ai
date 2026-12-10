@@ -1,0 +1,35 @@
+{
+  "dependencies": {
+    "@react-three/drei": "^9.114.0",
+    "@react-three/fiber": "^8.17.10",
+    "express": "^4.21.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.169.0"
+  },
+  "description": "Kantor AI \u2014 aplikasi web interaktif kantor 3D (React + three.js + Express lokal). Tahap 7 Fase 1: muat .glb dan preset cahaya.",
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.3",
+    "vite": "^5.4.11"
+  },
+  "name": "kantor-ai",
+  "private": true,
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "vite build --config client/vite.config.js",
+    "dev": "vite --config client/vite.config.js",
+    "start": "node server/index.js",
+    "test": "node test/test_fase1.mjs && node test/test_fase2.mjs && node test/test_fase3.mjs && node test/test_fase4.mjs && node test/test_fase5.mjs && node test/test_fase6.mjs && node test/test_fase7.mjs",
+    "test:fase1": "node test/test_fase1.mjs",
+    "test:fase2": "node test/test_fase2.mjs",
+    "test:fase3": "node test/test_fase3.mjs",
+    "test:fase4": "node test/test_fase4.mjs",
+    "test:fase5": "node test/test_fase5.mjs",
+    "test:fase6": "node test/test_fase6.mjs",
+    "test:fase7": "node test/test_fase7.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

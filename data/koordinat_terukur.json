@@ -1,0 +1,624 @@
+{
+  "Pelat_Lantai1": {
+    "lokasi": [
+      0.0,
+      0.0,
+      0.15
+    ],
+    "bbox": {
+      "min": [
+        -9.0,
+        -12.0,
+        0.0
+      ],
+      "max": [
+        9.0,
+        12.0,
+        0.3
+      ],
+      "tengah": [
+        0.0,
+        0.0,
+        0.15
+      ],
+      "dimensi": [
+        18.0,
+        24.0,
+        0.3
+      ]
+    },
+    "vertex": 24
+  },
+  "Pelat_Lantai2": {
+    "lokasi": [
+      0.0,
+      0.0,
+      4.45
+    ],
+    "bbox": {
+      "min": [
+        -9.0,
+        -12.0,
+        4.3
+      ],
+      "max": [
+        9.0,
+        12.0,
+        4.6
+      ],
+      "tengah": [
+        0.0,
+        0.0,
+        4.45
+      ],
+      "dimensi": [
+        18.0,
+        24.0,
+        0.3
+      ]
+    },
+    "vertex": 48
+  },
+  "lubang_tangga": {
+    "(6,-8)": {
+      "kena_pelat": false,
+      "titik": null
+    },
+    "(0,0)": {
+      "kena_pelat": true,
+      "titik": [
+        0.0,
+        0.0,
+        4.6
+      ]
+    },
+    "(6,-5)": {
+      "kena_pelat": true,
+      "titik": [
+        6.0,
+        -5.0,
+        4.6
+      ]
+    }
+  },
+  "Tiang_Tangga_Spiral": {
+    "lokasi": [
+      6.0,
+      -8.0,
+      2.6
+    ],
+    "bbox": {
+      "min": [
+        5.85,
+        -8.15,
+        0.3
+      ],
+      "max": [
+        6.15,
+        -7.85,
+        4.9
+      ],
+      "tengah": [
+        6.0,
+        -8.0,
+        2.6
+      ],
+      "dimensi": [
+        0.3,
+        0.3,
+        4.6
+      ]
+    }
+  },
+  "Tangga_Spiral_Anak": [
+    {
+      "nama": "Tangga_Spiral_Anak_01",
+      "x": 7.0,
+      "y": -8.0,
+      "z": 0.5,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 0.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.5,
+        0.7,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_02",
+      "x": 6.95,
+      "y": -7.69,
+      "z": 0.79,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 18.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.64,
+        1.13,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_03",
+      "x": 6.81,
+      "y": -7.41,
+      "z": 1.07,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 36.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.62,
+        1.45,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_04",
+      "x": 6.59,
+      "y": -7.19,
+      "z": 1.36,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 54.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.45,
+        1.62,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_05",
+      "x": 6.31,
+      "y": -7.05,
+      "z": 1.65,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 72.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.13,
+        1.64,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_06",
+      "x": 6.0,
+      "y": -7.0,
+      "z": 1.93,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 90.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        0.7,
+        1.5,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_07",
+      "x": 5.69,
+      "y": -7.05,
+      "z": 2.22,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 108.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.13,
+        1.64,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_08",
+      "x": 5.41,
+      "y": -7.19,
+      "z": 2.51,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 126.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.45,
+        1.62,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_09",
+      "x": 5.19,
+      "y": -7.41,
+      "z": 2.79,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 144.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.62,
+        1.45,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_10",
+      "x": 5.05,
+      "y": -7.69,
+      "z": 3.08,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 162.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.64,
+        1.13,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_11",
+      "x": 5.0,
+      "y": -8.0,
+      "z": 3.37,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 180.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.5,
+        0.7,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_12",
+      "x": 5.05,
+      "y": -8.31,
+      "z": 3.65,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 198.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.64,
+        1.13,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_13",
+      "x": 5.19,
+      "y": -8.59,
+      "z": 3.94,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 216.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.62,
+        1.45,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_14",
+      "x": 5.41,
+      "y": -8.81,
+      "z": 4.23,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 234.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.45,
+        1.62,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_15",
+      "x": 5.69,
+      "y": -8.95,
+      "z": 4.51,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 252.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        1.13,
+        1.64,
+        0.08
+      ]
+    },
+    {
+      "nama": "Tangga_Spiral_Anak_16",
+      "x": 6.0,
+      "y": -9.0,
+      "z": 4.8,
+      "rotasi_z_node": 0.0,
+      "sudut_posisi": 270.0,
+      "jarak_dari_tiang": 1.0,
+      "dimensi_bbox": [
+        0.7,
+        1.5,
+        0.08
+      ]
+    }
+  ],
+  "Pintu_Kaca": {
+    "lokasi": [
+      0.0,
+      -12.02,
+      1.6
+    ],
+    "bbox": {
+      "min": [
+        -1.0,
+        -12.09,
+        0.3
+      ],
+      "max": [
+        1.0,
+        -11.95,
+        2.9
+      ],
+      "tengah": [
+        0.0,
+        -12.02,
+        1.6
+      ],
+      "dimensi": [
+        2.0,
+        0.14,
+        2.6
+      ]
+    }
+  },
+  "Fasad_Kaca_Depan_L1": {
+    "lokasi": [
+      0.0,
+      -11.94,
+      2.3
+    ],
+    "bbox": {
+      "min": [
+        -8.4,
+        -12.0,
+        0.6
+      ],
+      "max": [
+        8.4,
+        -11.88,
+        4.0
+      ],
+      "tengah": [
+        0.0,
+        -11.94,
+        2.3
+      ],
+      "dimensi": [
+        16.8,
+        0.12,
+        3.4
+      ]
+    }
+  },
+  "Fasad_Kaca_Depan_L2": {
+    "lokasi": [
+      0.0,
+      -11.94,
+      6.6
+    ],
+    "bbox": {
+      "min": [
+        -8.4,
+        -12.0,
+        4.9
+      ],
+      "max": [
+        8.4,
+        -11.88,
+        8.3
+      ],
+      "tengah": [
+        0.0,
+        -11.94,
+        6.6
+      ],
+      "dimensi": [
+        16.8,
+        0.12,
+        3.4
+      ]
+    }
+  },
+  "Slot": [
+    {
+      "nama": "Slot_Angga",
+      "glb": [
+        -6.0,
+        -4.95,
+        5.1
+      ],
+      "slots_json": [
+        -6,
+        -4.95,
+        5.1
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Bagas",
+      "glb": [
+        -6.0,
+        -0.95,
+        5.1
+      ],
+      "slots_json": [
+        -6,
+        -0.95,
+        5.1
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Citra",
+      "glb": [
+        -6.0,
+        3.05,
+        5.1
+      ],
+      "slots_json": [
+        -6,
+        3.05,
+        5.1
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Dimas",
+      "glb": [
+        3.0,
+        -4.95,
+        5.1
+      ],
+      "slots_json": [
+        3,
+        -4.95,
+        5.1
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Kirana",
+      "glb": [
+        3.0,
+        -0.95,
+        5.1
+      ],
+      "slots_json": [
+        3,
+        -0.95,
+        5.1
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Cadangan_2",
+      "glb": [
+        3.0,
+        3.05,
+        5.1
+      ],
+      "slots_json": [
+        3,
+        3.05,
+        5.1
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Laras",
+      "glb": [
+        -6.0,
+        -4.95,
+        0.8
+      ],
+      "slots_json": [
+        -6,
+        -4.95,
+        0.8
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Nadia",
+      "glb": [
+        -6.0,
+        -0.95,
+        0.8
+      ],
+      "slots_json": [
+        -6,
+        -0.95,
+        0.8
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Raka",
+      "glb": [
+        -6.0,
+        3.05,
+        0.8
+      ],
+      "slots_json": [
+        -6,
+        3.05,
+        0.8
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Sinta",
+      "glb": [
+        -6.0,
+        7.05,
+        0.8
+      ],
+      "slots_json": [
+        -6,
+        7.05,
+        0.8
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Yoga",
+      "glb": [
+        3.0,
+        -4.95,
+        0.8
+      ],
+      "slots_json": [
+        3,
+        -4.95,
+        0.8
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Vina",
+      "glb": [
+        3.0,
+        -0.95,
+        0.8
+      ],
+      "slots_json": [
+        3,
+        -0.95,
+        0.8
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Budi",
+      "glb": [
+        3.0,
+        3.05,
+        0.8
+      ],
+      "slots_json": [
+        3,
+        3.05,
+        0.8
+      ],
+      "selisih_maks": 0.0
+    },
+    {
+      "nama": "Slot_Cadangan_1",
+      "glb": [
+        3.0,
+        7.05,
+        0.8
+      ],
+      "slots_json": [
+        3,
+        7.05,
+        0.8
+      ],
+      "selisih_maks": 0.0
+    }
+  ]
+}

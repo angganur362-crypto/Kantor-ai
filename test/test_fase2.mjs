@@ -1,0 +1,115 @@
+// Uji Tahap 7 Fase 2 — skrip Node (tanpa browser manual, sesuai PRD A-04).
+// Logika murni kamera/interaksi + build + server. Menulis ../tahap7_fase2_log.txt.
+import fs from 'fs';
+import path from 'path';
+import { spawn } from 'child_process';
+import { fileURLToPath } from 'url';
+import { ANGLE_KAMERA, langkahLerp, posisiTur, sudutKamera, sudutTur, tujuanTercapai } from '../client/src/lib/kamera.js';
+import { animasiUntukSakelar, cariKarakter, labelAwal, labelHover, labelKlik, labelLepas, labelTampil, objekUntukSakelar, rekamAwal, rekamBerhenti, rekamMulai } from '../client/src/lib/interaksi.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.join(__dirname, '..');
+const LOG = path.join(ROOT, 'tahap7_fase2_log.txt');
+const hasil = [];
+let gagal = 0;
+function cek(nama, ok, detail = '') {
+  hasil.push(`${ok ? 'LOLOS' : 'GAGAL'}: ${nama}${detail ? ' — ' + detail : ''}`);
+  if (!ok) gagal += 1;
+}
+function tunggu(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+// 1. Kamera (PRD 11.2)
+cek('Angle kamera ada 6', Object.keys(ANGLE_KAMERA).length === 6, Object.keys(ANGLE_KAMERA).join(','));
+cek('Angle depan posisi (0,-38,10)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, -38, 10]));
+cek('Angle atas posisi (0,0,55)', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 0, 55]));
+cek('Angle pejalan tinggi mata 1.7', sudutKamera('pejalan').posisi[2] === 1.7);
+cek('Reset = posisi default (28,-36,18)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([28, -36, 18]));
+cek('Sudut tidak dikenal -> null', sudutKamera('tidak-ada') === null);
+let pos = [28, -36, 18], tgt = [0, -5, 3];
+for (let i = 0; i < 80; i++) {
+  const h = langkahLerp(pos, tgt, [0, -38, 10], [0, 0, 4], 0.08);
+  pos = h.posisi; tgt = h.target;
+}
+cek('Transisi lerp mencapai tujuan tanpa loncat (80 langkah)', tujuanTercapai(pos, tgt, [0, -38, 10], [0, 0, 4]), `sisa ${pos.map((v) => v.toFixed(2))}`);
+cek('Lerp 1 langkah bergerak sebagian (tidak loncat)', (() => {
+  const h = langkahLerp([0, 0, 0], [0, 0, 0], [10, 0, 0], [0, 0, 0], 0.08);
+  return h.posisi[0] > 0 && h.posisi[0] < 10;
+})());
+cek('Tur 360: sudut bertambah 2π dalam 60 detik', Math.abs(sudutTur(60) - sudutTur(0) - Math.PI * 2) < 1e-9);
+cek('Tur 360: posisi di radius 35, tinggi 18', (() => {
+  const p = posisiTur(0);
+  return Math.abs(Math.hypot(p[0], p[1]) - 35) < 1e-9 && p[2] === 18;
+})());
+
+// 2. Sakelar (PRD 11.4)
+cek('Sakelar laluLintas memuat 4 kendaraan + jalur', objekUntukSakelar('laluLintas').includes('Mobil_1') && objekUntukSakelar('laluLintas').includes('Motor_2'));
+cek('Sakelar pejalan memuat Vina + Budi + jalur', objekUntukSakelar('pejalan').includes('Karakter_Vina') && objekUntukSakelar('pejalan').includes('Karakter_Budi'));
+cek('Animasi laluLintas 4 clip', animasiUntukSakelar('laluLintas').length === 4);
+cek('Animasi pejalan 2 clip', animasiUntukSakelar('pejalan').length === 2);
+
+// 3. Label agen (PRD 11.5)
+let st = labelAwal();
+cek('Label awal: tidak tampil', labelTampil(st) === null);
+st = labelHover(st, 'Angga');
+cek('Hover Angga -> tampil Angga', labelTampil(st) === 'Angga');
+st = labelKlik(st, 'Angga');
+cek('Klik Angga -> pin Angga', st.pin === 'Angga');
+st = labelHover(st, 'Citra');
+cek('Pin Angga bertahan saat hover Citra', labelTampil(st) === 'Angga');
+st = labelKlik(st, 'Angga');
+cek('Klik Angga yang di-pin -> lepas', st.pin === null);
+st = labelKlik(st, 'Vina');
+st = labelLepas(st);
+cek('Lepas pin -> tidak tampil', labelTampil(st) === null);
+cek('cariKarakter dari mesh anak Karakter_Angga', cariKarakter({ name: 'mesh', parent: { name: 'Karakter_Angga', parent: null } }) === 'Angga');
+cek('cariKarakter objek bukan karakter -> null', cariKarakter({ name: 'Meja_Angga', parent: null }) === null);
+
+// 4. Rekam tur (PRD 11.3)
+const r0 = rekamAwal();
+cek('Rekam awal idle (Node: MediaRecorder tidak ada)', r0.status === 'idle');
+cek('Rekam mulai tanpa MediaRecorder -> tidak-didukung', rekamMulai(r0).status === 'tidak-didukung');
+cek('Rekam berhenti saat idle -> tetap idle', rekamBerhenti(r0).status === 'idle');
+
+// 5. Build + bundle memuat fitur Fase 2
+const distDir = path.join(ROOT, 'dist', 'assets');
+const jsFiles = fs.existsSync(distDir) ? fs.readdirSync(distDir).filter((f) => f.endsWith('.js')) : [];
+const bundle = jsFiles.map((f) => fs.readFileSync(path.join(distDir, f), 'utf-8')).join('\n');
+cek('Bundle build ada', jsFiles.length > 0);
+cek('Bundle memuat "Mulai Tur 360"', bundle.includes('Mulai Tur 360'));
+cek('Bundle memuat "Sorot Agen"', bundle.includes('Sorot Agen'));
+cek('Bundle memuat "Mata Pejalan"', bundle.includes('Mata Pejalan'));
+cek('Bundle memuat logika sakelar laluLintas', bundle.includes('laluLintas'));
+cek('Bundle memuat MediaRecorder (rekam)', bundle.includes('MediaRecorder'));
+
+// 6. Server Express (port uji 3102)
+const PORT = 3102;
+const server = spawn('node', ['server/index.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT) } });
+try {
+  await tunggu(2500);
+  const base = `http://localhost:${PORT}`;
+  const health = await fetch(`${base}/api/health`).then((r) => r.json());
+  cek('GET /api/health status ok', health.status === 'ok');
+  const html = await fetch(`${base}/`).then((r) => r.text());
+  cek('GET / menyajikan index.html', html.includes('Kantor AI'));
+  const glbRes = await fetch(`${base}/kantor-ai.glb`);
+  cek('GET /kantor-ai.glb 200', glbRes.status === 200);
+} catch (e) {
+  cek('Server Express merespons', false, String(e));
+} finally {
+  server.kill();
+  await tunggu(500);
+}
+
+const ringkasan = [
+  'TAHAP7_FASE2_UJI',
+  `Tanggal: ${new Date().toISOString()}`,
+  `Hasil: ${hasil.length - gagal}/${hasil.length} lolos`,
+  ...hasil,
+  'Catatan: uji ini skrip Node saja (logika kamera/interaksi, build, HTTP server). Tur 360 berhenti saat kamera manual, rekam video (.webm), dan label pin/hover di browser HP BELUM TERVERIFIKASI (pelaksana tidak membuka browser manual, sesuai PRD A-04).',
+  'Progres label tidak dibuat-buat: tugas dan progres baru ada di Tahap 7 Fase 3, label Fase 2 menampilkan nama/area/lantai/status saja.',
+  'File Tahap 1-6 tidak diubah.'
+].join('\n');
+fs.writeFileSync(LOG, ringkasan);
+console.log(ringkasan);
+process.exit(gagal === 0 ? 0 : 1);

@@ -1,0 +1,286 @@
+import { Suspense, useEffect, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Html, OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
+import { LAMPU_PER_PRESET, SEMUA_LAMPU, WARNA_LATAR } from '../lib/preset';
+import { langkahLerp, tujuanTercapai } from '../lib/kamera';
+import { animasiUntukSakelar, cariKarakter, labelTampil, objekUntukSakelar } from '../lib/interaksi';
+import { dekatTangga, jalurKeSlot, jepitDelta, KECEPATAN_JALAN, keadaanGerak, panjangJalur, posisiDiJalur } from '../lib/gerak';
+import slots from '../data/slots.json';
+
+// Karakter yang bisa berjalan ke tujuan (punya aksi .glb): Vina (loop L1) dan Budi (tangga).
+export const KARAKTER_BERJALAN = ['Vina', 'Budi'];
+
+// Muat kantor-ai.glb, mainkan animasi, terapkan preset cahaya + sakelar + label + sorot agen.
+function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded, agenNonaktif, tujuanGerak, onKeadaan, onTiba }) {
+  const gltf = useGLTF('/kantor-ai.glb');
+  const { scene: rootScene } = useThree();
+  const { actions } = useAnimations(gltf.animations, gltf.scene);
+  // Gerak manual ke tujuan: { karakter, jalur, jarakTempuh, panjang, slot } | null.
+  // Posisi tidak pernah direset; tujuan baru dihitung dari posisi saat ini.
+  const gerakRef = useRef(null);
+  const keadaanRef = useRef({});
+
+  const laporkanKeadaan = (karakter, keadaan) => {
+    if (keadaanRef.current[karakter] !== keadaan) {
+      keadaanRef.current[karakter] = keadaan;
+      onKeadaan?.({ karakter, keadaan });
+    }
+  };
+
+  // tujuanGerak: { karakter, mode: 'jalan', slot } | { karakter, mode: 'loop' } | { karakter, mode: 'berhenti' }
+  // Tujuan baru (atau berubah saat berjalan): susun jalur dari posisi saat ini.
+  useEffect(() => {
+    if (!gltf?.scene || !actions) return;
+    if (!tujuanGerak || tujuanGerak.mode !== 'jalan') return;
+    const { karakter, slot } = tujuanGerak;
+    const obj = gltf.scene.getObjectByName(`Karakter_${karakter}`);
+    const aksi = actions[`Karakter_${karakter}Action`];
+    if (!obj || !aksi || !slot) return;
+    const lantaiDari = obj.position.z > 2 ? 2 : 1;
+    const jalur = jalurKeSlot(
+      { x: obj.position.x, y: obj.position.y, z: obj.position.z, lantai: lantaiDari },
+      { x: slot.x, y: slot.y, z: slot.z, lantai: slot.lantai === 'Lantai 2' ? 2 : 1 }
+    );
+    // Aksi .glb dijeda (bobot 0 agar tidak menimpa posisi manual); posisi dikemudikan di useFrame.
+    aksi.setEffectiveWeight(0);
+    aksi.paused = true;
+    gerakRef.current = { karakter, jalur, jarakTempuh: 0, panjang: panjangJalur(jalur), slot };
+    laporkanKeadaan(karakter, 'berjalan');
+  }, [tujuanGerak, gltf, actions]);
+
+  // Lanjutkan loop .glb / berhenti di tempat.
+  useEffect(() => {
+    if (!tujuanGerak || !actions) return;
+    const { karakter, mode } = tujuanGerak;
+    const aksi = actions[`Karakter_${karakter}Action`];
+    if (!aksi) return;
+    if (mode === 'loop') {
+      // Crossfade kembali ke loop (1,5 detik) — tanpa teleport.
+      gerakRef.current = null;
+      aksi.setEffectiveWeight(1);
+      aksi.paused = false;
+      aksi.fadeIn(1.5);
+      laporkanKeadaan(karakter, 'berjalan');
+    } else if (mode === 'berhenti') {
+      gerakRef.current = null;
+      laporkanKeadaan(karakter, 'berdiri');
+    }
+  }, [tujuanGerak, actions]);
+
+  // Tab tidak aktif: jeda semua aksi agar tidak ada lompatan saat kembali.
+  // Saat kembali, hanya aksi yang sakelarnya menyala yang dilanjutkan —
+  // sakelar yang dimatikan tidak boleh hidup lagi sendiri (audit Tahap 8, A-01).
+  useEffect(() => {
+    if (!actions) return;
+    const diizinkan = new Set([
+      ...(sakelar.laluLintas ? animasiUntukSakelar('laluLintas') : []),
+      ...(sakelar.pejalan ? animasiUntukSakelar('pejalan') : [])
+    ]);
+    const padaVisibilitas = () => {
+      const tersembunyi = document.hidden;
+      Object.entries(actions).forEach(([nama, a]) => {
+        if (tersembunyi) a.paused = true;
+        else if (a.getEffectiveWeight() > 0 && diizinkan.has(nama)) a.paused = false;
+      });
+    };
+    document.addEventListener('visibilitychange', padaVisibilitas);
+    return () => document.removeEventListener('visibilitychange', padaVisibilitas);
+  }, [actions, sakelar]);
+
+  // Kemudikan karakter sepanjang jalur (delta dijepit agar tidak lompat).
+  useFrame((_, delta) => {
+    const g = gerakRef.current;
+    if (!g || !gltf?.scene) return;
+    const obj = gltf.scene.getObjectByName(`Karakter_${g.karakter}`);
+    if (!obj) return;
+    const dt = jepitDelta(delta);
+    g.jarakTempuh += KECEPATAN_JALAN * dt;
+    const pos = posisiDiJalur(g.jalur, g.jarakTempuh);
+    obj.position.set(pos.x, pos.y, pos.z);
+    if (!pos.selesai) obj.rotation.z = pos.rotasiZ;
+    const diTangga = dekatTangga(pos) && pos.z > 0.6;
+    laporkanKeadaan(g.karakter, keadaanGerak({ bergerak: !pos.selesai, diTangga }));
+    if (pos.selesai) {
+      gerakRef.current = null;
+      laporkanKeadaan(g.karakter, 'berdiri');
+      onTiba?.({ karakter: g.karakter, slot: g.slot });
+    }
+  });
+
+  useEffect(() => {
+    if (gltf?.scene) onLoaded?.(gltf.scene);
+  }, [gltf, onLoaded]);
+
+  // Mainkan semua animasi .glb (kendaraan + Vina/Budi) secara loop.
+  useEffect(() => {
+    if (!actions) return;
+    Object.values(actions).forEach((a) => {
+      a.reset().setLoop(THREE.LoopRepeat, Infinity).play();
+    });
+  }, [actions]);
+
+  // Preset cahaya: lampu .glb + warna latar.
+  useEffect(() => {
+    if (!gltf?.scene) return;
+    const nyala = new Set(LAMPU_PER_PRESET[preset] || LAMPU_PER_PRESET.siang);
+    gltf.scene.traverse((obj) => {
+      if (obj.isLight && SEMUA_LAMPU.includes(obj.name)) {
+        obj.visible = nyala.has(obj.name);
+      }
+    });
+    rootScene.background = new THREE.Color(WARNA_LATAR[preset] || WARNA_LATAR.siang);
+  }, [gltf, preset, rootScene]);
+
+  // Sakelar: sembunyikan objek + jeda animasinya (mati penuh, tanpa sisa gerak/tampilan).
+  // Agen yang dinonaktifkan (Fase 4) juga disembunyikan karakternya di scene.
+  useEffect(() => {
+    if (!gltf?.scene) return;
+    for (const [namaSakelar, aktif] of Object.entries(sakelar)) {
+      if (namaSakelar === 'sorotAgen') continue;
+      for (const namaObj of objekUntukSakelar(namaSakelar)) {
+        if (namaObj.startsWith('Karakter_')) continue; // karakter diatur di bawah
+        const obj = gltf.scene.getObjectByName(namaObj);
+        if (obj) obj.visible = aktif;
+      }
+      if (actions) {
+        for (const namaClip of animasiUntukSakelar(namaSakelar)) {
+          const a = actions[namaClip];
+          if (a) a.paused = !aktif;
+        }
+      }
+    }
+    const nonaktif = new Set(agenNonaktif || []);
+    gltf.scene.traverse((obj) => {
+      if (typeof obj.name === 'string' && obj.name.startsWith('Karakter_')) {
+        const nama = obj.name.replace('Karakter_', '');
+        const pejalan = nama === 'Vina' || nama === 'Budi' ? sakelar.pejalan : true;
+        obj.visible = !nonaktif.has(nama) && pejalan;
+      }
+    });
+  }, [gltf, sakelar, actions, agenNonaktif]);
+
+  const tampil = labelTampil(labelState);
+  const slotTampil = tampil ? slots.find((s) => s.nama_karakter === tampil) : null;
+
+  const klikAgen = (e) => {
+    if (e.delta > 5) return; // drag orbit, bukan klik
+    const nama = cariKarakter(e.object);
+    if (nama) {
+      e.stopPropagation();
+      onPilihAgen(nama);
+    }
+  };
+  const hoverAgen = (e) => {
+    if (e.delta > 5) return;
+    onHoverAgen(cariKarakter(e.object));
+  };
+
+  return (
+    <>
+      <primitive
+        object={gltf.scene}
+        onClick={klikAgen}
+        onPointerOver={hoverAgen}
+        onPointerOut={() => onHoverAgen(null)}
+      />
+      {/* Cincin sorot agen di tiap slot aktif */}
+      {sakelar.sorotAgen &&
+        slots
+          .filter((s) => s.status === 'aktif')
+          .map((s) => (
+            <mesh key={s.nama} position={[s.x, s.y, s.z - 0.5 + 0.03]} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.45, 0.62, 32]} />
+              <meshBasicMaterial color="#facc15" transparent opacity={0.85} side={THREE.DoubleSide} />
+            </mesh>
+          ))}
+      {/* Label agen di atas kepala (pin/hover) */}
+      {slotTampil && (
+        <Html position={[slotTampil.x, slotTampil.y, slotTampil.z - 0.5 + 1.7]} center distanceFactor={18} zIndexRange={[20, 0]}>
+          <div
+            style={{
+              background: 'rgba(17,24,39,0.92)', color: '#fff', padding: '6px 10px', borderRadius: 8,
+              fontSize: 12, lineHeight: 1.5, whiteSpace: 'nowrap', pointerEvents: 'none'
+            }}
+          >
+            <strong>{slotTampil.nama_karakter}</strong> · {slotTampil.area}
+            <br />
+            {slotTampil.lantai} · {slotTampil.status}
+          </div>
+        </Html>
+      )}
+    </>
+  );
+}
+
+// Pengendali kamera: tujuan sudut (transisi halus) + tur 360.
+// Tur memakai OrbitControls autoRotate (1 putaran ~60 detik, sesuai sudutTur di lib/kamera);
+// kamera digerakkan manual (onStart) -> tur berhenti.
+function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
+  const { camera, controls } = useThree();
+  const goalRef = useRef(null);
+
+  useEffect(() => {
+    if (goal) goalRef.current = goal;
+  }, [goal, goalKey]);
+
+  useFrame(() => {
+    if (!controls || turAktif) return;
+    const g = goalRef.current;
+    if (!g) return;
+    const pos = [camera.position.x, camera.position.y, camera.position.z];
+    const tgt = [controls.target.x, controls.target.y, controls.target.z];
+    const hasil = langkahLerp(pos, tgt, g.posisi, g.target, 0.08);
+    camera.position.set(...hasil.posisi);
+    controls.target.set(...hasil.target);
+    if (tujuanTercapai(hasil.posisi, hasil.target, g.posisi, g.target)) {
+      goalRef.current = null;
+    }
+  });
+
+  return (
+    <OrbitControls
+      makeDefault
+      enableDamping
+      dampingFactor={0.1}
+      maxPolarAngle={Math.PI / 2.05}
+      autoRotate={turAktif}
+      autoRotateSpeed={1.0}
+      onStart={() => {
+        // Kamera digerakkan manual -> tur berhenti, tujuan sudut dibatalkan.
+        if (turAktif) onTurBerhenti();
+        goalRef.current = null;
+      }}
+    />
+  );
+}
+
+export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, goal, goalKey, turAktif, onTurBerhenti, onCanvasReady, onLoaded, agenNonaktif, tujuanGerak, onKeadaan, onTiba }) {
+  return (
+    <Canvas
+      dpr={[1, 2]}
+      camera={{ position: [28, -36, 18], fov: 45, near: 0.1, far: 500 }}
+      style={{ touchAction: 'none' }}
+      onCreated={({ gl }) => {
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        onCanvasReady?.(gl);
+      }}
+    >
+      <Suspense fallback={null}>
+        <Model
+          preset={preset}
+          sakelar={sakelar}
+          labelState={labelState}
+          onPilihAgen={onPilihAgen}
+          onHoverAgen={onHoverAgen}
+          onLoaded={onLoaded}
+          agenNonaktif={agenNonaktif}
+          tujuanGerak={tujuanGerak}
+          onKeadaan={onKeadaan}
+          onTiba={onTiba}
+        />
+      </Suspense>
+      <PengendaliKamera goal={goal} goalKey={goalKey} turAktif={turAktif} onTurBerhenti={onTurBerhenti} />
+    </Canvas>
+  );
+}
