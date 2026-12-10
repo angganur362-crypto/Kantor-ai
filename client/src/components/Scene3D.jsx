@@ -291,6 +291,9 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
       controls.target.set(...TARGET_DEFAULT);
       camera.up.set(0, 1, 0);
       camera.lookAt(...TARGET_DEFAULT);
+      // Sinkronkan OrbitControls ke posisi manual agar tidak menarik
+      // kamera kembali (fight) pada frame berikutnya.
+      controls.update();
       return;
     }
     const g = goalRef.current;
@@ -300,6 +303,10 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
     const hasil = langkahLerp(pos, tgt, g.posisi, g.target, 0.12);
     camera.position.set(...hasil.posisi);
     controls.target.set(...hasil.target);
+    // Sinkronkan OrbitControls ke posisi lerp agar damping tidak menarik
+    // kamera kembali ke posisi lama (ini yang membuat Depan/Dari Atas
+    // macet di tengah jalan).
+    controls.update();
     if (tujuanTercapai(hasil.posisi, hasil.target, g.posisi, g.target)) {
       goalRef.current = null;
     }
@@ -330,9 +337,9 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       onCreated={({ gl, camera }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         // Turunkan eksposur agar tidak overexposed (gedung/tanah putih
-        // menyala, warna tercuci). 0.8 membuat hijau tanah & krem plaza
+        // menyala, warna tercuci). 0.6 membuat hijau tanah & krem plaza
         // tetap terbaca dan kontras seperti nyata.
-        gl.toneMappingExposure = 0.8;
+        gl.toneMappingExposure = 0.6;
         // Kamera awal tegak (up = +Y) dan mengarah ke pusat gedung, agar
         // horizon tidak miring dan gedung tidak tampak miring.
         camera.up.set(0, 1, 0);
@@ -343,7 +350,7 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       {/* Cahaya ambien: angkat bayangan agar warna material terlihat (lihat lib/preset).
           Intensitas dijaga rendah (0.25) agar warna tidak tercuci jadi putih —
           hijau tanah dan krem plaza harus tetap terbaca. */}
-      <ambientLight intensity={0.25} />
+      <ambientLight intensity={0.15} />
       <hemisphereLight skyColor={ambien.langit} groundColor={ambien.tanah} intensity={ambien.intensitas} />
       <Suspense fallback={null}>
         <Model
