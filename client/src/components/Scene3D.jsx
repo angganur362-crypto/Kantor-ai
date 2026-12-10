@@ -39,9 +39,11 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     const obj = gltf.scene.getObjectByName(`Karakter_${karakter}`);
     const aksi = actions[`Karakter_${karakter}Action`];
     if (!obj || !aksi || !slot) return;
-    const lantaiDari = obj.position.z > 2 ? 2 : 1;
+    const lantaiDari = obj.position.y > 2 ? 2 : 1;
     const jalur = jalurKeSlot(
-      { x: obj.position.x, y: obj.position.y, z: obj.position.z, lantai: lantaiDari },
+      // obj.position ada di koordinat three.js (Y-up); jalurKeSlot memakai
+      // koordinat Blender (Z-up) -> konversi three.js (x,y,z) ke Blender (x,-z,y).
+      { x: obj.position.x, y: -obj.position.z, z: obj.position.y, lantai: lantaiDari },
       { x: slot.x, y: slot.y, z: slot.z, lantai: slot.lantai === 'Lantai 2' ? 2 : 1 }
     );
     // Aksi .glb dijeda (bobot 0 agar tidak menimpa posisi manual); posisi dikemudikan di useFrame.
@@ -99,8 +101,11 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     const dt = jepitDelta(delta);
     g.jarakTempuh += KECEPATAN_JALAN * dt;
     const pos = posisiDiJalur(g.jalur, g.jarakTempuh);
-    obj.position.set(pos.x, pos.y, pos.z);
-    if (!pos.selesai) obj.rotation.z = pos.rotasiZ;
+    // pos ada di koordinat Blender (Z-up) dari lib/gerak; konversi ke
+    // three.js (Y-up): Blender (x,y,z) -> three.js (x,z,-y).
+    obj.position.set(pos.x, pos.z, -pos.y);
+    // Sumbu putar vertikal: Blender Z -> three.js Y.
+    if (!pos.selesai) obj.rotation.y = pos.rotasiZ;
     const diTangga = dekatTangga(pos) && pos.z > 0.6;
     laporkanKeadaan(g.karakter, keadaanGerak({ bergerak: !pos.selesai, diTangga }));
     if (pos.selesai) {
@@ -186,19 +191,21 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
         onPointerOver={hoverAgen}
         onPointerOut={() => onHoverAgen(null)}
       />
-      {/* Cincin sorot agen di tiap slot aktif */}
+      {/* Cincin sorot agen di tiap slot aktif.
+          slots.json memakai koordinat Blender (Z-up); konversi ke three.js
+          (Y-up): Blender (x,y,z) -> three.js (x,z,-y). */}
       {sakelar.sorotAgen &&
         slots
           .filter((s) => s.status === 'aktif')
           .map((s) => (
-            <mesh key={s.nama} position={[s.x, s.y, s.z - 0.5 + 0.03]} rotation={[-Math.PI / 2, 0, 0]}>
+            <mesh key={s.nama} position={[s.x, s.z - 0.5 + 0.03, -s.y]} rotation={[-Math.PI / 2, 0, 0]}>
               <ringGeometry args={[0.45, 0.62, 32]} />
               <meshBasicMaterial color="#facc15" transparent opacity={0.85} side={THREE.DoubleSide} />
             </mesh>
           ))}
-      {/* Label agen di atas kepala (pin/hover) */}
+      {/* Label agen di atas kepala (pin/hover) — posisi dikonversi seperti cincin. */}
       {slotTampil && (
-        <Html position={[slotTampil.x, slotTampil.y, slotTampil.z - 0.5 + 1.7]} center distanceFactor={18} zIndexRange={[20, 0]}>
+        <Html position={[slotTampil.x, slotTampil.z - 0.5 + 1.7, -slotTampil.y]} center distanceFactor={18} zIndexRange={[20, 0]}>
           <div
             style={{
               background: 'rgba(17,24,39,0.92)', color: '#fff', padding: '6px 10px', borderRadius: 8,
@@ -262,7 +269,7 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
   return (
     <Canvas
       dpr={[1, 2]}
-      camera={{ position: [28, -36, 18], fov: 45, near: 0.1, far: 500 }}
+      camera={{ position: [28, 18, 36], fov: 45, near: 0.1, far: 500 }}
       style={{ touchAction: 'none' }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;

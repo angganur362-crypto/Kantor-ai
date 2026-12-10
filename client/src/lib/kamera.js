@@ -1,15 +1,22 @@
 // Logika kamera — murni (tanpa React/three), dipakai aplikasi dan skrip uji.
 // Sudut pandang (PRD 11.2): Depan, Dari Atas, Samping Kanan, Samping Kiri, Belakang, Mata Pejalan + Reset (R).
-export const POSISI_DEFAULT = [28, -36, 18];
-export const TARGET_DEFAULT = [0, -5, 3];
+//
+// PENTING — sistem koordinat: three.js memakai Y-up (Y = vertikal), sedangkan
+// Blender memakai Z-up. Semua posisi/target di sini SUDAH dalam koordinat
+// three.js, dikonversi dari koordinat Blender (x, y, z) -> three.js (x, z, -y).
+// Inilah akar masalah tampilan hitam/putih sebelumnya: nilai Blender dipakai
+// mentah di three.js sehingga kamera berada di bawah tanah (Y negatif) dan
+// gedung tidak pernah masuk bingkai. Jangan kembalikan ke nilai Blender.
+export const POSISI_DEFAULT = [28, 18, 36];
+export const TARGET_DEFAULT = [0, 3, 5];
 
 export const ANGLE_KAMERA = {
-  depan: { label: 'Depan', posisi: [0, -38, 10], target: [0, 0, 4] },
-  atas: { label: 'Dari Atas', posisi: [0, 0, 55], target: [0, 0, 0] },
-  kanan: { label: 'Samping Kanan', posisi: [38, 0, 10], target: [0, 0, 4] },
-  kiri: { label: 'Samping Kiri', posisi: [-38, 0, 10], target: [0, 0, 4] },
-  belakang: { label: 'Belakang', posisi: [0, 38, 10], target: [0, 0, 4] },
-  pejalan: { label: 'Mata Pejalan', posisi: [0, -20, 1.7], target: [0, 0, 2] }
+  depan: { label: 'Depan', posisi: [0, 10, 38], target: [0, 4, 0] },
+  atas: { label: 'Dari Atas', posisi: [0, 55, 0], target: [0, 0, 0] },
+  kanan: { label: 'Samping Kanan', posisi: [38, 10, 0], target: [0, 4, 0] },
+  kiri: { label: 'Samping Kiri', posisi: [-38, 10, 0], target: [0, 4, 0] },
+  belakang: { label: 'Belakang', posisi: [0, 10, -38], target: [0, 4, 0] },
+  pejalan: { label: 'Mata Pejalan', posisi: [0, 1.7, 20], target: [0, 2, 0] }
 };
 
 export function sudutKamera(nama) {
@@ -36,6 +43,8 @@ export function sudutTur(waktuDetik, sudutAwal = 0) {
   return sudutAwal + (waktuDetik * Math.PI * 2) / 60;
 }
 
-export function posisiTur(sudut, radius = 35, tinggi = 18, pusat = [0, 0, 4]) {
-  return [pusat[0] + Math.cos(sudut) * radius, pusat[1] + Math.sin(sudut) * radius, tinggi];
+// Posisi tur dalam koordinat three.js (Y-up): lingkaran di bidang XZ pada
+// ketinggian Y = tinggi, berpusat di (pusat[0], pusat[2]).
+export function posisiTur(sudut, radius = 35, tinggi = 18, pusat = [0, 4, 0]) {
+  return [pusat[0] + Math.cos(sudut) * radius, tinggi, pusat[2] + Math.sin(sudut) * radius];
 }

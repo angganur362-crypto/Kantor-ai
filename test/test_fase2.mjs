@@ -21,25 +21,27 @@ function tunggu(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 // 1. Kamera (PRD 11.2)
 cek('Angle kamera ada 6', Object.keys(ANGLE_KAMERA).length === 6, Object.keys(ANGLE_KAMERA).join(','));
-cek('Angle depan posisi (0,-38,10)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, -38, 10]));
-cek('Angle atas posisi (0,0,55)', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 0, 55]));
-cek('Angle pejalan tinggi mata 1.7', sudutKamera('pejalan').posisi[2] === 1.7);
-cek('Reset = posisi default (28,-36,18)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([28, -36, 18]));
+// Koordinat kamera dalam three.js (Y-up), dikonversi dari Blender (Z-up):
+// Blender (x,y,z) -> three.js (x,z,-y). Kamera tidak boleh di bawah tanah.
+cek('Angle depan posisi (0,10,38)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, 10, 38]));
+cek('Angle atas posisi (0,55,0)', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 55, 0]));
+cek('Angle pejalan tinggi mata 1.7 (sumbu Y)', sudutKamera('pejalan').posisi[1] === 1.7);
+cek('Reset = posisi default (28,18,36)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([28, 18, 36]));
 cek('Sudut tidak dikenal -> null', sudutKamera('tidak-ada') === null);
-let pos = [28, -36, 18], tgt = [0, -5, 3];
+let pos = [28, 18, 36], tgt = [0, 3, 5];
 for (let i = 0; i < 80; i++) {
-  const h = langkahLerp(pos, tgt, [0, -38, 10], [0, 0, 4], 0.08);
+  const h = langkahLerp(pos, tgt, [0, 10, 38], [0, 4, 0], 0.08);
   pos = h.posisi; tgt = h.target;
 }
-cek('Transisi lerp mencapai tujuan tanpa loncat (80 langkah)', tujuanTercapai(pos, tgt, [0, -38, 10], [0, 0, 4]), `sisa ${pos.map((v) => v.toFixed(2))}`);
+cek('Transisi lerp mencapai tujuan tanpa loncat (80 langkah)', tujuanTercapai(pos, tgt, [0, 10, 38], [0, 4, 0]), `sisa ${pos.map((v) => v.toFixed(2))}`);
 cek('Lerp 1 langkah bergerak sebagian (tidak loncat)', (() => {
   const h = langkahLerp([0, 0, 0], [0, 0, 0], [10, 0, 0], [0, 0, 0], 0.08);
   return h.posisi[0] > 0 && h.posisi[0] < 10;
 })());
 cek('Tur 360: sudut bertambah 2π dalam 60 detik', Math.abs(sudutTur(60) - sudutTur(0) - Math.PI * 2) < 1e-9);
-cek('Tur 360: posisi di radius 35, tinggi 18', (() => {
+cek('Tur 360: posisi di radius 35, tinggi 18 (bidang XZ, Y=tinggi)', (() => {
   const p = posisiTur(0);
-  return Math.abs(Math.hypot(p[0], p[1]) - 35) < 1e-9 && p[2] === 18;
+  return Math.abs(Math.hypot(p[0], p[2]) - 35) < 1e-9 && p[1] === 18;
 })());
 
 // 2. Sakelar (PRD 11.4)
