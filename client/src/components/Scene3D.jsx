@@ -246,7 +246,15 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   }, [goal, goalKey]);
 
   useFrame(() => {
-    if (!controls || turAktif) return;
+    if (!controls) return;
+    // Paksa kamera selalu tegak setiap frame: up +Y dan pandang ke target.
+    // OrbitControls terbukti menggulingkan (roll) kamera sehingga horizon
+    // miring; lookAt ulang dengan up +Y mengembalikan orientasi tegak.
+    // Ini tidak melawan orbit/zoom/putar karena posisi & target tetap
+    // dikendalikan OrbitControls — hanya roll yang dinolkan.
+    camera.up.set(0, 1, 0);
+    camera.lookAt(controls.target);
+    if (turAktif) return;
     const g = goalRef.current;
     if (!g) return;
     const pos = [camera.position.x, camera.position.y, camera.position.z];
@@ -254,6 +262,9 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
     const hasil = langkahLerp(pos, tgt, g.posisi, g.target, 0.12);
     camera.position.set(...hasil.posisi);
     controls.target.set(...hasil.target);
+    // Tegakkan lagi setelah posisi/target diubah.
+    camera.up.set(0, 1, 0);
+    camera.lookAt(controls.target);
     if (tujuanTercapai(hasil.posisi, hasil.target, g.posisi, g.target)) {
       goalRef.current = null;
     }
