@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import { LAMPU_PER_PRESET, SEMUA_LAMPU, WARNA_LATAR } from '../lib/preset';
+import { CAHAYA_AMBIEN, LAMPU_PER_PRESET, SEMUA_LAMPU, WARNA_LATAR, WARNA_MATERIAL_HILANG } from '../lib/preset';
 import { langkahLerp, tujuanTercapai } from '../lib/kamera';
 import { animasiUntukSakelar, cariKarakter, labelTampil, objekUntukSakelar } from '../lib/interaksi';
 import { dekatTangga, jalurKeSlot, jepitDelta, KECEPATAN_JALAN, keadaanGerak, panjangJalur, posisiDiJalur } from '../lib/gerak';
@@ -119,6 +119,20 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
       a.reset().setLoop(THREE.LoopRepeat, Infinity).play();
     });
   }, [actions]);
+
+  // Warna material yang hilang di ekspor .glb (Noise prosedural tidak ikut):
+  // isi baseColor yang kosong agar rumput/plaza/trotoar/setapak tidak putih.
+  useEffect(() => {
+    if (!gltf?.scene) return;
+    gltf.scene.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return;
+      const daftar = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of daftar) {
+        const warna = WARNA_MATERIAL_HILANG[m.name];
+        if (warna && m.color) m.color.set(warna);
+      }
+    });
+  }, [gltf]);
 
   // Preset cahaya: lampu .glb + warna latar.
   useEffect(() => {
@@ -256,6 +270,7 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
 }
 
 export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, goal, goalKey, turAktif, onTurBerhenti, onCanvasReady, onLoaded, agenNonaktif, tujuanGerak, onKeadaan, onTiba }) {
+  const ambien = CAHAYA_AMBIEN[preset] || CAHAYA_AMBIEN.siang;
   return (
     <Canvas
       dpr={[1, 2]}
@@ -266,6 +281,8 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
         onCanvasReady?.(gl);
       }}
     >
+      {/* Cahaya ambien: angkat bayangan agar warna material terlihat (lihat lib/preset). */}
+      <hemisphereLight skyColor={ambien.langit} groundColor={ambien.tanah} intensity={ambien.intensitas} />
       <Suspense fallback={null}>
         <Model
           preset={preset}
