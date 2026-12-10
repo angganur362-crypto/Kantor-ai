@@ -128,12 +128,26 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
   }, [actions]);
 
   // Preset cahaya: lampu .glb + warna latar.
+  // Intensitas matahari .glb diturunkan ke nilai absolut (idempotent) agar
+  // tidak overexposed: ekspor Blender memberi 2049 lux untuk Matahari_Siang
+  // yang dalam three.js membuat dinding/tanah putih menyala tanpa detail.
+  const INTENSITAS_LAMPU = {
+    Matahari_Siang: 500,
+    Matahari_Sore: 350,
+    Bulan_Malam: 85,
+    Cahaya_Interior_L1: 1200,
+    Cahaya_Interior_L2: 1200,
+    Cahaya_Resepsionis: 600,
+    Cahaya_Malam_L1: 1500,
+    Cahaya_Malam_L2: 1500
+  };
   useEffect(() => {
     if (!gltf?.scene) return;
     const nyala = new Set(LAMPU_PER_PRESET[preset] || LAMPU_PER_PRESET.siang);
     gltf.scene.traverse((obj) => {
       if (obj.isLight && SEMUA_LAMPU.includes(obj.name)) {
         obj.visible = nyala.has(obj.name);
+        if (INTENSITAS_LAMPU[obj.name] !== undefined) obj.intensity = INTENSITAS_LAMPU[obj.name];
       }
     });
     rootScene.background = new THREE.Color(WARNA_LATAR[preset] || WARNA_LATAR.siang);
@@ -228,6 +242,9 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
 function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   const { camera, controls } = useThree();
   const goalRef = useRef(null);
+  // Keadaan tur manual: sudut + radius + tinggi dihitung dari posisi kamera
+  // saat tur dimulai (tanpa lompatan), lalu sudut bertambah tiap frame.
+  const turRef = useRef({ sudut: null, radius: 35, tinggi: 18 });
 
   // Inisialisasi SEKALI setelah OrbitControls terpasang: tegakkan kamera
   // (up +Y), posisikan di default, arahkan ke pusat gedung, lalu sinkronkan
@@ -245,8 +262,37 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
     if (goal) goalRef.current = goal;
   }, [goal, goalKey]);
 
-  useFrame(() => {
-    if (!controls || turAktif) return;
+  // Tur manual dinyalakan/dimatikan: OrbitControls dinonaktifkan selama tur
+  // agar tidak melawan orbit manual.
+  useEffect(() => {
+    if (!controls) return;
+    controls.enabled = !turAktif;
+    if (!turAktif) turRef.current.sudut = null;
+  }, [turAktif, controls]);
+
+  useFrame((_, delta) => {
+    if (!controls) return;
+    if (turAktif) {
+      // Tur 360 MANUAL (gantikan autoRotate OrbitControls yang terbukti
+      // tidak jalan): putar kamera mengelilingi pusat gedung, 1 putaran
+      // per 60 detik, kamera selalu tegak (up +Y).
+      const t = turRef.current;
+      if (t.sudut === null) {
+        const dx = camera.position.x - TARGET_DEFAULT[0];
+        const dz = camera.position.z - TARGET_DEFAULT[2];
+        t.sudut = Math.atan2(dz, dx);
+        t.radius = Math.max(10, Math.hypot(dx, dz));
+        t.tinggi = camera.position.y;
+      }
+      t.sudut += (Math.max(0, Math.min(delta, 0.05)) * Math.PI * 2) / 60;
+      const x = TARGET_DEFAULT[0] + Math.cos(t.sudut) * t.radius;
+      const z = TARGET_DEFAULT[2] + Math.sin(t.sudut) * t.radius;
+      camera.position.set(x, t.tinggi, z);
+      controls.target.set(...TARGET_DEFAULT);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(...TARGET_DEFAULT);
+      return;
+    }
     const g = goalRef.current;
     if (!g) return;
     const pos = [camera.position.x, camera.position.y, camera.position.z];
@@ -264,8 +310,7 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
       makeDefault
       enableDamping
       dampingFactor={0.1}
-      autoRotate={turAktif}
-      autoRotateSpeed={1.0}
+      autoRotate={false}
       onStart={() => {
         // Kamera digerakkan manual -> tur berhenti, tujuan sudut dibatalkan.
         if (turAktif) onTurBerhenti();
