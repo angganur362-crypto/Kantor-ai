@@ -13,7 +13,9 @@ export const KARAKTER_BERJALAN = ['Vina', 'Budi'];
 
 // Muat kantor-ai.glb, mainkan animasi, terapkan preset cahaya + sakelar + label + sorot agen.
 function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded, agenNonaktif, tujuanGerak, onKeadaan, onTiba }) {
-  const gltf = useGLTF('/kantor-ai.glb');
+  // ?v=2 = cache-busting: paksa browser mengunduh .glb terbaru (versi warna v2),
+  // bukan memakai .glb lama yang tersimpan di cache.
+  const gltf = useGLTF('/kantor-ai.glb?v=2');
   const { scene: rootScene } = useThree();
   const { actions } = useAnimations(gltf.animations, gltf.scene);
   // Gerak manual ke tujuan: { karakter, jalur, jarakTempuh, panjang, slot } | null.
