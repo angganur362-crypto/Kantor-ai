@@ -245,7 +245,6 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
       makeDefault
       enableDamping
       dampingFactor={0.1}
-      maxPolarAngle={Math.PI / 2.05}
       autoRotate={turAktif}
       autoRotateSpeed={1.0}
       onStart={() => {
@@ -262,7 +261,7 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
   return (
     <Canvas
       dpr={[1, 2]}
-      camera={{ position: [28, -36, 18], fov: 45, near: 0.1, far: 500, up: [0, 0, 1] }}
+      camera={{ position: [28, -36, 18], fov: 45, near: 0.1, far: 500 }}
       style={{ touchAction: 'none' }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
