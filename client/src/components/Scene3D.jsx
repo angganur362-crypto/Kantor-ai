@@ -270,6 +270,9 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       }}
     >
       {/* Cahaya ambien: angkat bayangan agar warna material terlihat (lihat lib/preset). */}
+      {/* Lampu ambient penjamin: pastikan scene tidak pernah hitam pekat walau
+          lampu .glb bermasalah — cahaya merata dari segala arah. */}
+      <ambientLight intensity={0.7} />
       <hemisphereLight skyColor={ambien.langit} groundColor={ambien.tanah} intensity={ambien.intensitas} />
       <Suspense fallback={null}>
         <Model
