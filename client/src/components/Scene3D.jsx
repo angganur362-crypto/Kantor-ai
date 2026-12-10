@@ -242,6 +242,9 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
     const hasil = langkahLerp(pos, tgt, g.posisi, g.target, 0.08);
     camera.position.set(...hasil.posisi);
     controls.target.set(...hasil.target);
+    // Sinkronkan OrbitControls setelah posisi/target diubah agar tidak
+    // melawan lerp (damping) dan tujuan benar-benar tercapai.
+    controls.update();
     if (tujuanTercapai(hasil.posisi, hasil.target, g.posisi, g.target)) {
       goalRef.current = null;
     }
@@ -271,15 +274,19 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       dpr={[1, 2]}
       camera={{ position: [28, 18, 36], fov: 45, near: 0.1, far: 500 }}
       style={{ touchAction: 'none' }}
-      onCreated={({ gl }) => {
+      onCreated={({ gl, camera }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
+        // Kamera awal tegak (up = +Y) dan mengarah ke pusat gedung, agar
+        // horizon tidak miring dan gedung tidak tampak miring.
+        camera.up.set(0, 1, 0);
+        camera.lookAt(...TARGET_DEFAULT);
         onCanvasReady?.(gl);
       }}
     >
-      {/* Cahaya ambien: angkat bayangan agar warna material terlihat (lihat lib/preset). */}
-      {/* Lampu ambient penjamin: pastikan scene tidak pernah hitam pekat walau
-          lampu .glb bermasalah — cahaya merata dari segala arah. */}
-      <ambientLight intensity={0.7} />
+      {/* Cahaya ambien: angkat bayangan agar warna material terlihat (lihat lib/preset).
+          Intensitas dijaga rendah (0.35) agar warna tidak tercuci jadi putih —
+          hijau tanah dan krem plaza harus tetap terbaca. */}
+      <ambientLight intensity={0.35} />
       <hemisphereLight skyColor={ambien.langit} groundColor={ambien.tanah} intensity={ambien.intensitas} />
       <Suspense fallback={null}>
         <Model
