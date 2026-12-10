@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { CAHAYA_AMBIEN, LAMPU_PER_PRESET, SEMUA_LAMPU, WARNA_LATAR } from '../lib/preset';
-import { langkahLerp, tujuanTercapai } from '../lib/kamera';
+import { langkahLerp, TARGET_DEFAULT, tujuanTercapai } from '../lib/kamera';
 import { animasiUntukSakelar, cariKarakter, labelTampil, objekUntukSakelar } from '../lib/interaksi';
 import { dekatTangga, jalurKeSlot, jepitDelta, KECEPATAN_JALAN, keadaanGerak, panjangJalur, posisiDiJalur } from '../lib/gerak';
 import slots from '../data/slots.json';
@@ -222,6 +222,17 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   const { camera, controls } = useThree();
   const goalRef = useRef(null);
 
+  // Target awal eksplisit = TARGET_DEFAULT (pusat gedung), agar tampilan awal
+  // selalu membingkai gedung seperti render Blender — bukan target bawaan
+  // OrbitControls [0,0,0] yang membuat kamera mengarah ke tanah/jalan.
+  useEffect(() => {
+    if (!controls) return;
+    controls.target.set(...TARGET_DEFAULT);
+    camera.position.set(28, -36, 18);
+    camera.lookAt(...TARGET_DEFAULT);
+    controls.update();
+  }, [controls, camera]);
+
   useEffect(() => {
     if (goal) goalRef.current = goal;
   }, [goal, goalKey]);
@@ -243,6 +254,7 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   return (
     <OrbitControls
       makeDefault
+      target={TARGET_DEFAULT}
       enableDamping
       dampingFactor={0.1}
       autoRotate={turAktif}
