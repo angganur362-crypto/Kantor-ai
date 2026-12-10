@@ -222,17 +222,6 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   const { camera, controls } = useThree();
   const goalRef = useRef(null);
 
-  // Target awal eksplisit = TARGET_DEFAULT (pusat gedung), agar tampilan awal
-  // selalu membingkai gedung seperti render Blender — bukan target bawaan
-  // OrbitControls [0,0,0] yang membuat kamera mengarah ke tanah/jalan.
-  useEffect(() => {
-    if (!controls) return;
-    controls.target.set(...TARGET_DEFAULT);
-    camera.position.set(28, -36, 18);
-    camera.lookAt(...TARGET_DEFAULT);
-    controls.update();
-  }, [controls, camera]);
-
   useEffect(() => {
     if (goal) goalRef.current = goal;
   }, [goal, goalKey]);
