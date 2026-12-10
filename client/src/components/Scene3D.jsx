@@ -13,9 +13,9 @@ export const KARAKTER_BERJALAN = ['Vina', 'Budi'];
 
 // Muat kantor-ai.glb, mainkan animasi, terapkan preset cahaya + sakelar + label + sorot agen.
 function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded, agenNonaktif, tujuanGerak, onKeadaan, onTiba }) {
-  // ?v=2 = cache-busting: paksa browser mengunduh .glb terbaru (versi warna v2),
+  // ?v=3 = cache-busting: paksa browser mengunduh .glb terbaru (v3: tanah hijau),
   // bukan memakai .glb lama yang tersimpan di cache.
-  const gltf = useGLTF('/kantor-ai.glb?v=2');
+  const gltf = useGLTF('/kantor-ai.glb?v=3');
   const { scene: rootScene } = useThree();
   const { actions } = useAnimations(gltf.animations, gltf.scene);
   // Gerak manual ke tujuan: { karakter, jalur, jarakTempuh, panjang, slot } | null.
@@ -262,7 +262,7 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
   return (
     <Canvas
       dpr={[1, 2]}
-      camera={{ position: [28, -36, 18], fov: 45, near: 0.1, far: 500 }}
+      camera={{ position: [28, -36, 18], fov: 45, near: 0.1, far: 500, up: [0, 0, 1] }}
       style={{ touchAction: 'none' }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
