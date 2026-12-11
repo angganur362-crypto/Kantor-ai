@@ -254,7 +254,10 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   // Sudut dihitung dari WAKTU BERJALAN (jam), bukan dari jumlah delta frame,
   // agar kecepatan tur tetap 1 putaran/60 detik walau FPS browser rendah
   // (delta yang dijepit 0,05 membuat tur merangkak di FPS rendah).
-  const turRef = useRef({ sudutAwal: null, mulai: 0, radius: 35, tinggi: 18 });
+  // Radius/tinggi tur dihaluskan menuju orbit framing yang baik (42/10):
+  // orbit dari posisi kamera saat ini bisa terlalu dekat/tinggi sehingga
+  // atap memenuhi layar di tengah putaran.
+  const turRef = useRef({ sudutAwal: null, mulai: 0, radius: 42, tinggi: 10 });
 
   // Inisialisasi SEKALI setelah OrbitControls terpasang: tegakkan kamera
   // (up +Y), posisikan di default, arahkan ke pusat gedung, lalu sinkronkan
@@ -297,6 +300,10 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
       }
       const berjalan = Math.max(0, state.clock.elapsedTime - t.mulai);
       const sudut = t.sudutAwal + (berjalan * Math.PI * 2) / 60;
+      // Haluskan radius/tinggi menuju orbit framing yang baik (42/10)
+      // agar gedung tetap utuh dan atap tidak memenuhi layar.
+      t.radius += (42 - t.radius) * 0.05;
+      t.tinggi += (10 - t.tinggi) * 0.05;
       const x = TARGET_DEFAULT[0] + Math.cos(sudut) * t.radius;
       const z = TARGET_DEFAULT[2] + Math.sin(sudut) * t.radius;
       camera.position.set(x, t.tinggi, z);
@@ -348,10 +355,10 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       style={{ touchAction: 'none' }}
       onCreated={({ gl, camera }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        // Eksposur 0.7: seimbang dengan cahaya isi dominan — hijau tanah
-        // & plaza taupe terbaca, gedung tidak putih menyala, sisi gelap
-        // tidak hitam pekat.
-        gl.toneMappingExposure = 0.7;
+        // Eksposur 0.45: total cahaya diturunkan agar warna material
+        // (hijau tanah, taupe plaza, abu atap) tampil jenuh seperti nyata,
+        // bukan pucat-putih tercuci.
+        gl.toneMappingExposure = 0.45;
         // Kamera awal tegak (up = +Y) dan mengarah ke pusat gedung, agar
         // horizon tidak miring dan gedung tidak tampak miring.
         camera.up.set(0, 1, 0);
@@ -362,7 +369,7 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       {/* Cahaya ambien: angkat bayangan agar warna material terlihat (lihat lib/preset).
           Intensitas dijaga rendah (0.25) agar warna tidak tercuci jadi putih —
           hijau tanah dan krem plaza harus tetap terbaca. */}
-      <ambientLight intensity={0.4} />
+      <ambientLight intensity={0.2} />
       <hemisphereLight skyColor={ambien.langit} groundColor={ambien.tanah} intensity={ambien.intensitas} />
       <Suspense fallback={null}>
         <Model
