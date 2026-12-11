@@ -119,6 +119,22 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     if (gltf?.scene) onLoaded?.(gltf.scene);
   }, [gltf, onLoaded]);
 
+  // Gedung latar diperkecil (skala 0.65) agar tidak mendominasi /
+  // menutupi gedung utama: aslinya ada yang 14 m (lebih tinggi dari
+  // gedung utama 8,8 m) dan terlalu dekat sehingga memenuhi bingkai
+  // dan menutupi gedung saat tur berputar. Dijaga sekali saja (ref)
+  // agar tidak menyusut berulang.
+  const latarDiskalakan = useRef(false);
+  useEffect(() => {
+    if (!gltf?.scene || latarDiskalakan.current) return;
+    latarDiskalakan.current = true;
+    gltf.scene.traverse((obj) => {
+      if (obj.name && obj.name.startsWith('Gedung_Latar')) {
+        obj.scale.multiplyScalar(0.65);
+      }
+    });
+  }, [gltf]);
+
   // Mainkan semua animasi .glb (kendaraan + Vina/Budi) secara loop.
   useEffect(() => {
     if (!actions) return;
