@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useAnimations, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { CAHAYA_AMBIEN, LAMPU_PER_PRESET, SEMUA_LAMPU, WARNA_LATAR } from '../lib/preset';
-import { langkahLerp, POSISI_DEFAULT, TARGET_DEFAULT, tujuanTercapai } from '../lib/kamera';
+import { POSISI_DEFAULT, TARGET_DEFAULT } from '../lib/kamera';
 import { animasiUntukSakelar, cariKarakter, labelTampil, objekUntukSakelar } from '../lib/interaksi';
 import { dekatTangga, jalurKeSlot, jepitDelta, KECEPATAN_JALAN, keadaanGerak, panjangJalur, posisiDiJalur } from '../lib/gerak';
 import slots from '../data/slots.json';
@@ -268,8 +268,19 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   }, [controls, camera]);
 
   useEffect(() => {
-    if (goal) goalRef.current = goal;
-  }, [goal, goalKey]);
+    if (goal) {
+      // Rekam posisi/target SAAT INI sebagai titik awal transisi, agar
+      // transisi selalu berangkat dari posisi kamera yang sebenarnya
+      // (bukan dari posisi lama yang sudah kedaluwarsa).
+      goalRef.current = {
+        posisi: goal.posisi,
+        target: goal.target,
+        dariPosisi: [camera.position.x, camera.position.y, camera.position.z],
+        dariTarget: [controls.target.x, controls.target.y, controls.target.z],
+        mulai: performance.now()
+      };
+    }
+  }, [goal, goalKey, camera, controls]);
 
   // Tur manual dinyalakan/dimatikan: OrbitControls dinonaktifkan selama tur
   // agar tidak melawan orbit manual.
@@ -315,18 +326,23 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
     }
     const g = goalRef.current;
     if (!g) return;
-    const pos = [camera.position.x, camera.position.y, camera.position.z];
-    const tgt = [controls.target.x, controls.target.y, controls.target.z];
-    const hasil = langkahLerp(pos, tgt, g.posisi, g.target, 0.12);
-    camera.position.set(...hasil.posisi);
-    controls.target.set(...hasil.target);
-    // Sinkronkan OrbitControls ke posisi lerp agar damping tidak menarik
-    // kamera kembali ke posisi lama (ini yang membuat Depan/Dari Atas
-    // macet di tengah jalan).
+    // Transisi BERBASIS WAKTU (bukan lerp per-frame): selesai tepat 0,8
+    // detik apa pun FPS-nya, dan PASTI mencapai tujuan persis. Lerp
+    // per-frame (0,12/frame) bergantung pada FPS — di FPS rendah ia
+    // merangkak dan bisa berhenti di tengah jalan (inilah yang membuat
+    // Reset kadang kembali ke tampilan yang salah).
+    const DURASI = 800; // ms
+    const t = Math.min(1, (performance.now() - g.mulai) / DURASI);
+    const e = t * t * (3 - 2 * t); // smoothstep: halus di awal & akhir
+    const campur = (a, b) => a.map((v, i) => v + (b[i] - v) * e);
+    const posBaru = campur(g.dariPosisi, g.posisi);
+    const tgtBaru = campur(g.dariTarget, g.target);
+    camera.position.set(...posBaru);
+    controls.target.set(...tgtBaru);
+    // Sinkronkan OrbitControls ke posisi transisi agar damping tidak
+    // menarik kamera kembali ke posisi lama.
     controls.update();
-    if (tujuanTercapai(hasil.posisi, hasil.target, g.posisi, g.target)) {
-      goalRef.current = null;
-    }
+    if (t >= 1) goalRef.current = null;
   });
 
   return (

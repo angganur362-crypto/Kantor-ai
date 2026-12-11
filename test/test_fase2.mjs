@@ -24,7 +24,7 @@ cek('Angle kamera ada 6', Object.keys(ANGLE_KAMERA).length === 6, Object.keys(AN
 // Koordinat kamera dalam three.js (Y-up), dikonversi dari Blender (Z-up):
 // Blender (x,y,z) -> three.js (x,z,-y). Kamera tidak boleh di bawah tanah.
 cek('Angle depan posisi (0,8,30)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, 8, 30]));
-cek('Angle atas posisi (0,45,10) — sedikit miring dari vertikal agar up tidak degenerat', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 45, 10]));
+cek('Angle atas posisi (0,50,4) — sedikit miring dari vertikal agar up tidak degenerat', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 50, 4]));
 cek('Angle pejalan tinggi mata 1.7 (sumbu Y)', sudutKamera('pejalan').posisi[1] === 1.7);
 cek('Reset = posisi default (0,14,36)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([0, 14, 36]));
 cek('Sudut tidak dikenal -> null', sudutKamera('tidak-ada') === null);

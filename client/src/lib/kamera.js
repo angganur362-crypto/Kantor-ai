@@ -12,7 +12,7 @@ export const TARGET_DEFAULT = [0, 4, 0];
 
 export const ANGLE_KAMERA = {
   depan: { label: 'Depan', posisi: [0, 8, 30], target: [0, 3.5, 0] },
-  atas: { label: 'Dari Atas', posisi: [0, 45, 10], target: [0, 0, 0] },
+  atas: { label: 'Dari Atas', posisi: [0, 50, 4], target: [0, 0, 0] },
   kanan: { label: 'Samping Kanan', posisi: [38, 10, 0], target: [0, 4, 0] },
   kiri: { label: 'Samping Kiri', posisi: [-38, 10, 0], target: [0, 4, 0] },
   belakang: { label: 'Belakang', posisi: [0, 10, -38], target: [0, 4, 0] },
