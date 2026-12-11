@@ -29,7 +29,7 @@ export const WARNA_LATAR = {
 // aplikasi, dengan intensitas NORMAL three.js (~1, bukan lux Blender —
 // bukti v5.6: matahari 2049 -> 50 (40x) tetap putih menyala).
 export const CAHAYA_MATAHARI = {
-  siang: { intensitas: 1.0, warna: '#fff2d8', posisi: [20, 30, 15] },
+  siang: { intensitas: 0.85, warna: '#fff2d8', posisi: [20, 30, 15] },
   sore: { intensitas: 0.8, warna: '#ffb37a', posisi: [-20, 25, 15] },
   malam: { intensitas: 0.25, warna: '#8fb0ff', posisi: [-15, 30, -10] }
 };

@@ -11,25 +11,26 @@
 // REDESAIN (2026-12-11): gedung baru 24 lebar (X -12..+12) x 16 dalam
 // (Y -8..+8), 2 lantai terbuka tanpa atap, tinggi dinding ~5,8.
 // Default = isometrik dari BARAT DAYA (depan-kiri), seperti gambar
-// referensi. Pelajaran ?v=44: kamera terlalu TINGGI/miring (efek
-// dollhouse) dan target terlalu tinggi sehingga alas gedung terpotong
-// di bawah. Perbaikan: kamera LEBIH RENDAH (Y 8->6, nyaris horizontal)
-// dan target DITURUNKAN (Y 2.5->1.5) agar gedung bergeser naik di
-// bingkai dan alas tidak terpotong. Jarak ~21 (tengah: 23 kecil, 14
-// meluber). Atas dikembalikan ke 23 (di 20 denah terpotong atas-bawah).
-export const POSISI_DEFAULT = [-11, 6, 18];
-export const TARGET_DEFAULT = [0, 1.5, 0];
+// referensi. Pelajaran ?v=45: kamera Y=6 masih dollhouse & alas
+// mepet bawah (0-5px); tur melompat ke orbit TINGGI (pusat 2.5 &
+// tinggi 8) sehingga bawah terpotong & sudut dollhouse; Atas 23
+// terpotong atas-bawah. Perbaikan: default lebih FRONTAL (X -11->-7)
+// & target dinaikkan (1.5->2) agar alas ada jarak; tur disamakan
+// dengan tampilan awal (pusat 1.5, tinggi 6, tanpa lompatan);
+// Atas dinaikkan ke 25 agar denah muat vertikal.
+export const POSISI_DEFAULT = [-7, 6, 19];
+export const TARGET_DEFAULT = [0, 2, 0];
 
 // Pusat orbit tur 360 (tengah gedung secara vertikal) + radius/tinggi orbit.
-// Pusat diturunkan ke 2.5 dan tinggi tur ke 8 agar alas tidak terpotong
-// selama putaran; radius disamakan dengan jarak default (~19).
-export const TUR_PUSAT = [0, 2.5, 0];
+// Disamakan dengan tampilan awal (pusat 1.5, tinggi 6) agar tur TIDAK
+// melompat ke orbit tinggi & alas tidak terpotong selama putaran.
+export const TUR_PUSAT = [0, 1.5, 0];
 export const TUR_RADIUS = 19;
-export const TUR_TINGGI = 8;
+export const TUR_TINGGI = 6;
 
 export const ANGLE_KAMERA = {
   depan: { label: 'Depan', posisi: [0, 4, 18], target: [0, 2, 0] },
-  atas: { label: 'Dari Atas', posisi: [0, 23, 2], target: [0, 0, 0] },
+  atas: { label: 'Dari Atas', posisi: [0, 25, 2], target: [0, 0, 0] },
   kanan: { label: 'Samping Kanan', posisi: [22, 6, 0], target: [0, 2.5, 0] },
   kiri: { label: 'Samping Kiri', posisi: [-22, 6, 0], target: [0, 2.5, 0] },
   belakang: { label: 'Belakang', posisi: [0, 6, -22], target: [0, 2.5, 0] },
