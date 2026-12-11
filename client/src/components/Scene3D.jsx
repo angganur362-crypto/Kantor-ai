@@ -158,23 +158,22 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
         onPointerOver={hoverAgen}
         onPointerOut={() => onHoverAgen(null)}
       />
-      {/* Bidang TANAH & LANTAI aplikasi: PERBAIKAN SISI (2026-12-11 18:57).
-          Diagnosis ?v=56 & ?v=57: bidang MAGENTA/CYAN tidak tampil sama
-          sekali meski kode live terverifikasi di bundle — jadi bidang
-          TIDAK ter-render, bukan soal warna/cahaya. Dugaan kuat: sisi
-          muka (FrontSide, bawaan) menghadap ke bawah pada rotasi -90°,
-          sehingga dari atas bidang tak terlihat (cincin agen di file ini
-          memakai DoubleSide). Perbaikan: tambah side={THREE.DoubleSide}
-          dan kembalikan ke warna final — tanah COKLAT #6B4226 (28x20,
-          Y 0.05, Z 1) & lantai krem kayu hangat #A67C52 (24x16, Y 0.35),
-          keduanya doff. */}
+      {/* Bidang TANAH & LANTAI aplikasi: WARNA TETAP PUTIH (2026-12-11 19:04).
+          ?v=58 MEMBUKTIKAN DoubleSide bekerja — bidang kini TERLIHAT dari
+          atas (belah ketupat putih besar di bawah gedung), tapi warnanya
+          tetap PUTIH, bukan coklat/krem. Artinya material standar
+          (meshStandardMaterial) tercuci putih oleh cahaya pada permukaan
+          horizontal yang menerima cahaya maksimum. Perbaikan: pakai
+          meshBasicMaterial (TANPA cahaya — warna tampil persis seperti
+          yang ditulis, doff) + DoubleSide. Tanah COKLAT #6B4226 (28x20,
+          Y 0.05, Z 1) & lantai krem kayu hangat #A67C52 (24x16, Y 0.35). */}
       <mesh position={[0, 0.05, 1]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[28, 20]} />
-        <meshStandardMaterial color="#6B4226" roughness={1} metalness={0} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#6B4226" side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, 0.35, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[24, 16]} />
-        <meshStandardMaterial color="#A67C52" roughness={1} metalness={0} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#A67C52" side={THREE.DoubleSide} />
       </mesh>
       {/* Cincin sorot agen di tiap slot aktif.
           slots.json memakai koordinat Blender (Z-up); konversi ke three.js
