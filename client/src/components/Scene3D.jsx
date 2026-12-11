@@ -8,6 +8,10 @@ import { cariKarakter, labelTampil } from '../lib/interaksi';
 import { ayunanJalan, dekatTangga, faseLangkah, jalurKeSlot, jepitDelta, KECEPATAN_JALAN, keadaanGerak, panjangJalur, posisiDiJalur, putarHalus, putarTitikMengitariSendi, ruteInspeksiCEO, TINGGI_BAHU, TINGGI_PINGGUL } from '../lib/gerak';
 import slots from '../data/slots.json';
 
+// Temp untuk komposisi quaternion ayunan (dipakai ulang tiap frame).
+const SUMBU_X = new THREE.Vector3(1, 0, 0);
+const Q_AYUN = new THREE.Quaternion();
+
 // REDESAIN (2026-12-11): model baru STATIS (tanpa animasi baked di .glb) —
 // semua 12 karakter bisa berjalan, geraknya dihitung aplikasi (lib/gerak).
 export const KARAKTER_BERJALAN = ['Angga', 'Bagas', 'Citra', 'Dimas', 'Kirana', 'Laras', 'Nadia', 'Raka', 'Sinta', 'Yoga', 'Vina', 'Budi'];
@@ -53,7 +57,8 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
       daftar[a.bagian] = {
         mesh,
         dasar: { x: mesh.position.x, y: mesh.position.y, z: mesh.position.z },
-        sendi: { x: mesh.position.x, y: a.sendiY, z: a.sendiZ }
+        sendi: { x: mesh.position.x, y: a.sendiY, z: a.sendiZ },
+        dasarQuat: mesh.quaternion.clone()
       };
     }
     anggotaRef.current[karakter] = daftar;
@@ -68,7 +73,7 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
       const d = daftar[a.bagian];
       if (!d) continue;
       d.mesh.position.set(d.dasar.x, d.dasar.y, d.dasar.z);
-      d.mesh.rotation.set(0, 0, 0);
+      d.mesh.quaternion.copy(d.dasarQuat);
     }
   };
 
@@ -162,7 +167,12 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
       if (!d) continue;
       const p = putarTitikMengitariSendi(d.dasar, d.sendi, sudut[a.bagian]);
       d.mesh.position.set(p.x, p.y, p.z);
-      d.mesh.rotation.x = sudut[a.bagian];
+      // Ayunan sebagai quaternion mengitari sumbu X karakter (bukan
+      // rotation.x Euler): mesh lengan/kaki .glb punya rotasi dasar
+      // quaternion — set rotation.x saja memelintirnya (lengan tampak
+      // diam), sedangkan qAyun * qDasar memutar utuh mengitari bahu.
+      Q_AYUN.setFromAxisAngle(SUMBU_X, sudut[a.bagian]);
+      d.mesh.quaternion.copy(Q_AYUN).multiply(d.dasarQuat);
     }
     laporkanKeadaan(g.karakter, keadaanGerak({ bergerak: !pos.selesai, diTangga: dekatTangga(pos) }));
     if (pos.selesai) {
