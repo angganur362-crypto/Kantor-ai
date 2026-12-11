@@ -5,12 +5,8 @@ import * as THREE from 'three';
 import { CAHAYA_AMBIEN, CAHAYA_MALAM_INTERIOR, CAHAYA_MATAHARI, WARNA_LATAR } from '../lib/preset';
 import { POSISI_DEFAULT, TARGET_DEFAULT, TUR_PUSAT, TUR_RADIUS, TUR_TINGGI } from '../lib/kamera';
 import { cariKarakter, labelTampil } from '../lib/interaksi';
-import { ayunanJalan, dekatTangga, faseLangkah, jalurKeSlot, jepitDelta, KECEPATAN_JALAN, keadaanGerak, panjangJalur, posisiDiJalur, putarHalus, putarTitikMengitariSendi, ruteInspeksiCEO, TINGGI_BAHU, TINGGI_PINGGUL } from '../lib/gerak';
+import { ayunanJalan, dekatTangga, faseLangkah, jalurKeSlot, jepitDelta, KECEPATAN_JALAN, keadaanGerak, panjangJalur, posisiDiJalur, putarHalus, ruteInspeksiCEO, TINGGI_BAHU, TINGGI_PINGGUL } from '../lib/gerak';
 import slots from '../data/slots.json';
-
-// Temp untuk komposisi quaternion ayunan (dipakai ulang tiap frame).
-const SUMBU_X = new THREE.Vector3(1, 0, 0);
-const Q_AYUN = new THREE.Quaternion();
 
 // REDESAIN (2026-12-11): model baru STATIS (tanpa animasi baked di .glb) —
 // semua 12 karakter bisa berjalan, geraknya dihitung aplikasi (lib/gerak).
@@ -23,57 +19,49 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
   const gltf = useGLTF('/kantor-ai.glb?v=6');
   const gerakRef = useRef(null);
   const keadaanRef = useRef({});
-  // Posisi dasar anggota badan per karakter (lokal karakter, dibaca dari
-  // .glb saat gerak pertama kali) — untuk animasi jalan prosedural.
-  const anggotaRef = useRef({});
+  // Pivot sendi per karakter (Group di pinggul/bahu) — untuk animasi jalan.
+  // Anggota badan dipindah (attach) ke pivot saat gerak pertama kali,
+  // agar ayunan memutar mengitari sendi yang benar tanpa dipengaruhi
+  // rotasi dasar quaternion mesh .glb (yang membuat rotation.x Euler
+  // memelintir lengan sehingga tampak diam — ?v=64/?v=65).
+  const pivotRef = useRef({});
 
-  // Anggota badan yang diayun saat jalan: kaki+sepatu mengitari pinggul,
-  // lengan+tangan mengitari bahu. Sendi Z: pinggul di Z=0, bahu di Z=-0,025
-  // (dari .glb). X sendi = X anggota (sendi tepat di atas anggota).
-  const ANGGOTA_JALAN = [
-    { bagian: 'Kaki_Kiri', sendiY: TINGGI_PINGGUL, sendiZ: 0 },
-    { bagian: 'Kaki_Kanan', sendiY: TINGGI_PINGGUL, sendiZ: 0 },
-    { bagian: 'Sepatu_Kiri', sendiY: TINGGI_PINGGUL, sendiZ: 0 },
-    { bagian: 'Sepatu_Kanan', sendiY: TINGGI_PINGGUL, sendiZ: 0 },
-    { bagian: 'Lengan_Kiri', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
-    { bagian: 'Lengan_Kanan', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
-    { bagian: 'Tangan_Kiri', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
-    { bagian: 'Tangan_Kanan', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
-    // Strip neon biru & logo emas di lengan ikut berayun dengan lengan
-    // (lengan hitam menyatu dengan torso hitam — strip biru/logo emas
-    // yang kontras itulah yang membuat ayunan lengan TERLIHAT).
-    { bagian: 'Strip_Lengan_Kiri', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
-    { bagian: 'Strip_Lengan_Kanan', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
-    { bagian: 'Logo_Lengan', sendiY: TINGGI_BAHU, sendiZ: -0.025 }
-  ];
-
-  // Baca & simpan posisi dasar anggota badan karakter (sekali per karakter).
-  const ambilAnggota = (karakter) => {
-    if (anggotaRef.current[karakter]) return anggotaRef.current[karakter];
-    const daftar = {};
-    for (const a of ANGGOTA_JALAN) {
-      const mesh = gltf.scene.getObjectByName(`${karakter}_${a.bagian}`);
-      if (!mesh) continue;
-      daftar[a.bagian] = {
-        mesh,
-        dasar: { x: mesh.position.x, y: mesh.position.y, z: mesh.position.z },
-        sendi: { x: mesh.position.x, y: a.sendiY, z: a.sendiZ },
-        dasarQuat: mesh.quaternion.clone()
-      };
+  // Buat pivot pinggul/bahu untuk karakter (sekali per karakter):
+  // kaki+sepatu di pinggul, lengan+tangan+strip+logo di bahu.
+  const buatPivotJalan = (karakter) => {
+    if (pivotRef.current[karakter]) return pivotRef.current[karakter];
+    const obj = gltf.scene.getObjectByName(`Karakter_${karakter}`);
+    if (!obj) return null;
+    const ambil = (bagian) => gltf.scene.getObjectByName(`${karakter}_${bagian}`);
+    const konfigurasi = [
+      { kunci: 'pinggulKiri', acuan: 'Kaki_Kiri', y: TINGGI_PINGGUL, z: 0, bagian: ['Kaki_Kiri', 'Sepatu_Kiri'] },
+      { kunci: 'pinggulKanan', acuan: 'Kaki_Kanan', y: TINGGI_PINGGUL, z: 0, bagian: ['Kaki_Kanan', 'Sepatu_Kanan'] },
+      { kunci: 'bahuKiri', acuan: 'Lengan_Kiri', y: TINGGI_BAHU, z: -0.025, bagian: ['Lengan_Kiri', 'Tangan_Kiri', 'Strip_Lengan_Kiri'] },
+      { kunci: 'bahuKanan', acuan: 'Lengan_Kanan', y: TINGGI_BAHU, z: -0.025, bagian: ['Lengan_Kanan', 'Tangan_Kanan', 'Strip_Lengan_Kanan', 'Logo_Lengan'] }
+    ];
+    const pivot = {};
+    for (const k of konfigurasi) {
+      const acuan = ambil(k.acuan);
+      if (!acuan) continue;
+      const p = new THREE.Group();
+      p.position.set(acuan.position.x, k.y, k.z);
+      obj.add(p);
+      for (const b of k.bagian) {
+        const m = ambil(b);
+        if (m) p.attach(m);
+      }
+      pivot[k.kunci] = p;
     }
-    anggotaRef.current[karakter] = daftar;
-    return daftar;
+    pivotRef.current[karakter] = pivot;
+    return pivot;
   };
 
-  // Kembalikan semua anggota badan ke posisi/rotasi dasar (saat berhenti).
-  const resetAnggota = (karakter) => {
-    const daftar = anggotaRef.current[karakter];
-    if (!daftar) return;
-    for (const a of ANGGOTA_JALAN) {
-      const d = daftar[a.bagian];
-      if (!d) continue;
-      d.mesh.position.set(d.dasar.x, d.dasar.y, d.dasar.z);
-      d.mesh.quaternion.copy(d.dasarQuat);
+  // Kembalikan semua pivot ke netral (saat berhenti).
+  const resetPivot = (karakter) => {
+    const pivot = pivotRef.current[karakter];
+    if (!pivot) return;
+    for (const k of ['pinggulKiri', 'pinggulKanan', 'bahuKiri', 'bahuKanan']) {
+      if (pivot[k]) pivot[k].rotation.set(0, 0, 0);
     }
   };
 
@@ -151,33 +139,21 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     // Sumbu putar vertikal: Blender Z -> three.js Y. Putar BERTAHAP
     // menuju arah gerak (manusia muter badan saat belok, bukan snap).
     if (!pos.selesai) obj.rotation.y = putarHalus(obj.rotation.y, pos.rotasiZ, dt);
-    // Ayunan kaki/lengan mengitari sendi (pinggul/bahu), plus sepatu &
-    // tangan mengikuti anggota yang sama.
-    const daftar = ambilAnggota(g.karakter);
-    const sudut = {
-      Kaki_Kiri: ayun.kakiKiri, Kaki_Kanan: ayun.kakiKanan,
-      Sepatu_Kiri: ayun.kakiKiri, Sepatu_Kanan: ayun.kakiKanan,
-      Lengan_Kiri: ayun.lenganKiri, Lengan_Kanan: ayun.lenganKanan,
-      Tangan_Kiri: ayun.lenganKiri, Tangan_Kanan: ayun.lenganKanan,
-      Strip_Lengan_Kiri: ayun.lenganKiri, Strip_Lengan_Kanan: ayun.lenganKanan,
-      Logo_Lengan: ayun.lenganKanan
-    };
-    for (const a of ANGGOTA_JALAN) {
-      const d = daftar[a.bagian];
-      if (!d) continue;
-      const p = putarTitikMengitariSendi(d.dasar, d.sendi, sudut[a.bagian]);
-      d.mesh.position.set(p.x, p.y, p.z);
-      // Ayunan sebagai quaternion mengitari sumbu X karakter (bukan
-      // rotation.x Euler): mesh lengan/kaki .glb punya rotasi dasar
-      // quaternion — set rotation.x saja memelintirnya (lengan tampak
-      // diam), sedangkan qAyun * qDasar memutar utuh mengitari bahu.
-      Q_AYUN.setFromAxisAngle(SUMBU_X, sudut[a.bagian]);
-      d.mesh.quaternion.copy(Q_AYUN).multiply(d.dasarQuat);
+    // Ayunan kaki/lengan mengitari pivot sendi (pinggul/bahu). Pivot
+    // Group tidak punya rotasi dasar — putar rotation.x-nya langsung
+    // mengayun maju-mundur, dan semua bagian di bawahnya (kaki+sepatu,
+    // lengan+tangan+strip+logo) ikut.
+    const pivot = buatPivotJalan(g.karakter);
+    if (pivot) {
+      if (pivot.pinggulKiri) pivot.pinggulKiri.rotation.x = ayun.kakiKiri;
+      if (pivot.pinggulKanan) pivot.pinggulKanan.rotation.x = ayun.kakiKanan;
+      if (pivot.bahuKiri) pivot.bahuKiri.rotation.x = ayun.lenganKiri;
+      if (pivot.bahuKanan) pivot.bahuKanan.rotation.x = ayun.lenganKanan;
     }
     laporkanKeadaan(g.karakter, keadaanGerak({ bergerak: !pos.selesai, diTangga: dekatTangga(pos) }));
     if (pos.selesai) {
       gerakRef.current = null;
-      resetAnggota(g.karakter);
+      resetPivot(g.karakter);
       laporkanKeadaan(g.karakter, 'berdiri');
       onTiba?.({ karakter: g.karakter, label: g.label });
     }
