@@ -120,6 +120,48 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     });
   }, [gltf]);
 
+  // Material MEJA, TANAMAN & AGEN jadi BasicMaterial (2026-12-11 22:46,
+  // laporan Angga: meja masih putih seharusnya coklat, tanaman putih
+  // seharusnya hijau; 22:46 WIB: agen warnanya kurang jelas, masih hitam
+  // putih): material standar tercuci putih / pudar oleh cahaya, sama
+  // seperti lantai. Ganti ke meshBasicMaterial (tanpa cahaya — warna
+  // tampil persis seperti yang ditulis) + DoubleSide. Warna dari .glb:
+  // Meja_Kayu_Muda #C8A06A, Meja_Rapat_Kayu #8A6A4A, Tanaman_Hijau
+  // #4D7C4A, Pot_Tanaman #8A5A3A, Seragam_Navy #6C7CA0, Dasi_Merah
+  // #DA6C6C, Kulit_Sawo #CEAD95, Kulit_Putih #F6E7DA, Rambut_Pirang
+  // #EDDAAA. Rambut hitam & celana/sepatu hitam digelapkan ke #1A1A1A
+  // (nilai .glb #505050/#595961 terlalu abu-abu, harus tampak hitam).
+  useEffect(() => {
+    if (!gltf?.scene) return;
+    const WARNA_BASIC = {
+      Meja_Kayu_Muda: '#C8A06A',
+      Meja_Rapat_Kayu: '#8A6A4A',
+      Tanaman_Hijau: '#4D7C4A',
+      Pot_Tanaman: '#8A5A3A',
+      Seragam_Navy: '#6C7CA0',
+      Dasi_Merah: '#DA6C6C',
+      Kulit_Sawo: '#CEAD95',
+      Kulit_Putih: '#F6E7DA',
+      Rambut_Hitam: '#1A1A1A',
+      Rambut_Pirang: '#EDDAAA',
+      Celana_Sepatu_Hitam: '#1A1A1A'
+    };
+    gltf.scene.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      let diubah = false;
+      const baru = mats.map((mat) => {
+        if (!mat || !WARNA_BASIC[mat.name]) return mat;
+        diubah = true;
+        return new THREE.MeshBasicMaterial({
+          color: WARNA_BASIC[mat.name],
+          side: THREE.DoubleSide
+        });
+      });
+      if (diubah) obj.material = Array.isArray(obj.material) ? baru : baru[0];
+    });
+  }, [gltf]);
+
   useEffect(() => {
     if (gltf?.scene) onLoaded?.(gltf.scene);
   }, [gltf, onLoaded]);
