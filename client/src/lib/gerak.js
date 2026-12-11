@@ -23,8 +23,8 @@ export const AMBANG_TIBA = 0.3; // meter
 export const KECEPATAN_PUTAR = 3.0; // radian/detik saat belok
 export const PANJANG_LANGKAH = 0.6; // meter per langkah
 export const AYUN_KAKI = 0.5; // radian ayunan kaki
-export const AYUN_LENGAN = 0.35; // radian ayunan lengan (berlawanan kaki)
-export const AMPLITUDO_LAMBAI = 0.02; // naik-turun badan saat jalan (meter)
+export const AYUN_LENGAN = 0.55; // radian ayunan lengan (berlawanan kaki)
+export const AMPLITUDO_LAMBAI = 0.04; // naik-turun badan saat jalan (meter)
 export const TINGGI_PINGGUL = 0.88; // sumbu putar kaki (meter, dari .glb)
 export const TINGGI_BAHU = 1.36; // sumbu putar lengan (meter, dari .glb)
 
