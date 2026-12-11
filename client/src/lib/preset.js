@@ -28,9 +28,14 @@ export const WARNA_LATAR = {
 // ke node mana pun sehingga tidak menyala). Jadi matahari/bulan disediakan
 // aplikasi, dengan intensitas NORMAL three.js (~1, bukan lux Blender —
 // bukti v5.6: matahari 2049 -> 50 (40x) tetap putih menyala).
+// PERBAIKAN 2026-12-11 15:39 (laporan Angga di HP: "masih putih, terang
+// banget"; verifikasi ?v=48: L1 sangat putih menyala): total cahaya
+// (matahari + hemisphere + ambien) 1.45 membuat material krem/putih
+// ter-clip jadi putih. Matahari siang DITURUNKAN 0.85->0.55, sore 0.8->0.5,
+// agar warna material (kayu, krem, putih) tidak tercuci jadi putih.
 export const CAHAYA_MATAHARI = {
-  siang: { intensitas: 0.85, warna: '#fff2d8', posisi: [20, 30, 15] },
-  sore: { intensitas: 0.8, warna: '#ffb37a', posisi: [-20, 25, 15] },
+  siang: { intensitas: 0.55, warna: '#fff2d8', posisi: [20, 30, 15] },
+  sore: { intensitas: 0.5, warna: '#ffb37a', posisi: [-20, 25, 15] },
   malam: { intensitas: 0.25, warna: '#8fb0ff', posisi: [-15, 30, -10] }
 };
 
@@ -59,8 +64,10 @@ export const WARNA_MATERIAL_GLB = {
 // Cahaya ambien (hemisphere) per preset. .glb tidak menyimpan langit/World
 // Blender, jadi tanpa ini sisi yang membelakangi matahari hitam pekat dan
 // warna tidak terlihat. Langit/ tanah mengikuti preset yang sama.
+// PERBAIKAN 2026-12-11 15:39 (terang banget): siang 0.4->0.28, sore
+// 0.38->0.26, agar total cahaya turun dan material terang tidak putih.
 export const CAHAYA_AMBIEN = {
-  siang: { langit: '#bfd4e6', tanah: '#8a7f70', intensitas: 0.4 },
-  sore: { langit: '#e8c9a0', tanah: '#7a6f60', intensitas: 0.38 },
+  siang: { langit: '#bfd4e6', tanah: '#8a7f70', intensitas: 0.28 },
+  sore: { langit: '#e8c9a0', tanah: '#7a6f60', intensitas: 0.26 },
   malam: { langit: '#1a2340', tanah: '#2a2a30', intensitas: 0.25 }
 };

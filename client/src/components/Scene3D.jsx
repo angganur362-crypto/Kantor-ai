@@ -308,9 +308,11 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       style={{ touchAction: 'none' }}
       onCreated={({ gl, camera }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        // Eksposur 1.0: lampu bernilai normal (~1) sehingga warna material
-        // tampil jenuh seperti nyata.
-        gl.toneMappingExposure = 1.0;
+        // Eksposur 0.9 (diturunkan dari 1.0, 2026-12-11 15:39): laporan Angga
+        // di HP "masih putih, terang banget" + verifikasi ?v=48 (L1 sangat
+        // putih menyala). Eksposur lebih rendah menjaga material krem/putih
+        // tidak ter-clip jadi putih menyala.
+        gl.toneMappingExposure = 0.9;
         // Kamera awal tegak (up = +Y) dan mengarah ke pusat gedung, agar
         // horizon tidak miring dan gedung tidak tampak miring.
         camera.up.set(0, 1, 0);
@@ -320,8 +322,9 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
     >
       <color attach="background" args={[WARNA_LATAR[preset] || WARNA_LATAR.siang]} />
       {/* Cahaya ambien: angkat bayangan agar warna material terlihat.
-          Intensitas dijaga rendah agar warna tidak tercuci jadi putih. */}
-      <ambientLight intensity={0.2} />
+          Intensitas 0.1 (diturunkan dari 0.2, 2026-12-11 15:39): total cahaya
+          terlalu tinggi membuat material terang tercuci jadi putih. */}
+      <ambientLight intensity={0.1} />
       <hemisphereLight skyColor={ambien.langit} groundColor={ambien.tanah} intensity={ambien.intensitas} />
       {/* Matahari/bulan APLIKASI: .glb baru tidak punya lampu sama sekali,
           jadi cahaya arah disediakan di sini (intensitas normal ~1). */}
