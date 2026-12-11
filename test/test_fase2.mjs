@@ -23,17 +23,17 @@ function tunggu(ms) { return new Promise((r) => setTimeout(r, ms)); }
 cek('Angle kamera ada 6', Object.keys(ANGLE_KAMERA).length === 6, Object.keys(ANGLE_KAMERA).join(','));
 // Koordinat kamera dalam three.js (Y-up), dikonversi dari Blender (Z-up):
 // Blender (x,y,z) -> three.js (x,z,-y). Kamera tidak boleh di bawah tanah.
-cek('Angle depan posisi (0,6,26)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, 6, 26]));
+cek('Angle depan posisi (0,8,30)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, 8, 30]));
 cek('Angle atas posisi (0,45,10) — sedikit miring dari vertikal agar up tidak degenerat', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 45, 10]));
 cek('Angle pejalan tinggi mata 1.7 (sumbu Y)', sudutKamera('pejalan').posisi[1] === 1.7);
 cek('Reset = posisi default (28,18,36)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([28, 18, 36]));
 cek('Sudut tidak dikenal -> null', sudutKamera('tidak-ada') === null);
 let pos = [28, 18, 36], tgt = [0, 3, 5];
 for (let i = 0; i < 80; i++) {
-  const h = langkahLerp(pos, tgt, [0, 6, 26], [0, 3.5, 0], 0.08);
+  const h = langkahLerp(pos, tgt, [0, 8, 30], [0, 3.5, 0], 0.08);
   pos = h.posisi; tgt = h.target;
 }
-cek('Transisi lerp mencapai tujuan tanpa loncat (80 langkah)', tujuanTercapai(pos, tgt, [0, 6, 26], [0, 3.5, 0]), `sisa ${pos.map((v) => v.toFixed(2))}`);
+cek('Transisi lerp mencapai tujuan tanpa loncat (80 langkah)', tujuanTercapai(pos, tgt, [0, 8, 30], [0, 3.5, 0]), `sisa ${pos.map((v) => v.toFixed(2))}`);
 cek('Lerp 1 langkah bergerak sebagian (tidak loncat)', (() => {
   const h = langkahLerp([0, 0, 0], [0, 0, 0], [10, 0, 0], [0, 0, 0], 0.08);
   return h.posisi[0] > 0 && h.posisi[0] < 10;

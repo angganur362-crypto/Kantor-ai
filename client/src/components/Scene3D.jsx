@@ -131,15 +131,19 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
   // Intensitas matahari .glb diturunkan ke nilai absolut (idempotent) agar
   // tidak overexposed: ekspor Blender memberi 2049 lux untuk Matahari_Siang
   // yang dalam three.js membuat dinding/tanah putih menyala tanpa detail.
+  // Lampu titik interior dibuat SANGAT rendah: three.js tidak menghalangi
+  // cahaya oleh dinding (tanpa shadow map), sehingga lampu interior
+  // menerobos dinding dan membakar tanah/gedung di luar menjadi putih —
+  // inilah yang membuat tanah tetap putih walau matahari sudah diturunkan.
   const INTENSITAS_LAMPU = {
     Matahari_Siang: 500,
     Matahari_Sore: 350,
     Bulan_Malam: 85,
-    Cahaya_Interior_L1: 1200,
-    Cahaya_Interior_L2: 1200,
-    Cahaya_Resepsionis: 600,
-    Cahaya_Malam_L1: 1500,
-    Cahaya_Malam_L2: 1500
+    Cahaya_Interior_L1: 150,
+    Cahaya_Interior_L2: 150,
+    Cahaya_Resepsionis: 80,
+    Cahaya_Malam_L1: 200,
+    Cahaya_Malam_L2: 200
   };
   useEffect(() => {
     if (!gltf?.scene) return;
@@ -242,9 +246,11 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
 function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   const { camera, controls } = useThree();
   const goalRef = useRef(null);
-  // Keadaan tur manual: sudut + radius + tinggi dihitung dari posisi kamera
-  // saat tur dimulai (tanpa lompatan), lalu sudut bertambah tiap frame.
-  const turRef = useRef({ sudut: null, radius: 35, tinggi: 18 });
+  // Keadaan tur manual: sudut awal + waktu mulai + radius + tinggi.
+  // Sudut dihitung dari WAKTU BERJALAN (jam), bukan dari jumlah delta frame,
+  // agar kecepatan tur tetap 1 putaran/60 detik walau FPS browser rendah
+  // (delta yang dijepit 0,05 membuat tur merangkak di FPS rendah).
+  const turRef = useRef({ sudutAwal: null, mulai: 0, radius: 35, tinggi: 18 });
 
   // Inisialisasi SEKALI setelah OrbitControls terpasang: tegakkan kamera
   // (up +Y), posisikan di default, arahkan ke pusat gedung, lalu sinkronkan
@@ -267,26 +273,28 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   useEffect(() => {
     if (!controls) return;
     controls.enabled = !turAktif;
-    if (!turAktif) turRef.current.sudut = null;
+    if (!turAktif) turRef.current.sudutAwal = null;
   }, [turAktif, controls]);
 
-  useFrame((_, delta) => {
+  useFrame((state) => {
     if (!controls) return;
     if (turAktif) {
       // Tur 360 MANUAL (gantikan autoRotate OrbitControls yang terbukti
       // tidak jalan): putar kamera mengelilingi pusat gedung, 1 putaran
       // per 60 detik, kamera selalu tegak (up +Y).
       const t = turRef.current;
-      if (t.sudut === null) {
+      if (t.sudutAwal === null) {
         const dx = camera.position.x - TARGET_DEFAULT[0];
         const dz = camera.position.z - TARGET_DEFAULT[2];
-        t.sudut = Math.atan2(dz, dx);
+        t.sudutAwal = Math.atan2(dz, dx);
+        t.mulai = state.clock.elapsedTime;
         t.radius = Math.max(10, Math.hypot(dx, dz));
         t.tinggi = camera.position.y;
       }
-      t.sudut += (Math.max(0, Math.min(delta, 0.05)) * Math.PI * 2) / 60;
-      const x = TARGET_DEFAULT[0] + Math.cos(t.sudut) * t.radius;
-      const z = TARGET_DEFAULT[2] + Math.sin(t.sudut) * t.radius;
+      const berjalan = Math.max(0, state.clock.elapsedTime - t.mulai);
+      const sudut = t.sudutAwal + (berjalan * Math.PI * 2) / 60;
+      const x = TARGET_DEFAULT[0] + Math.cos(sudut) * t.radius;
+      const z = TARGET_DEFAULT[2] + Math.sin(sudut) * t.radius;
       camera.position.set(x, t.tinggi, z);
       controls.target.set(...TARGET_DEFAULT);
       camera.up.set(0, 1, 0);
@@ -337,9 +345,9 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       onCreated={({ gl, camera }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         // Turunkan eksposur agar tidak overexposed (gedung/tanah putih
-        // menyala, warna tercuci). 0.6 membuat hijau tanah & krem plaza
+        // menyala, warna tercuci). 0.5 membuat hijau tanah & krem plaza
         // tetap terbaca dan kontras seperti nyata.
-        gl.toneMappingExposure = 0.6;
+        gl.toneMappingExposure = 0.5;
         // Kamera awal tegak (up = +Y) dan mengarah ke pusat gedung, agar
         // horizon tidak miring dan gedung tidak tampak miring.
         camera.up.set(0, 1, 0);
