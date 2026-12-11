@@ -97,37 +97,24 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     }
   });
 
-  // Warna TANAH & LANTAI (2026-12-11 15:46, permintaan Angga: tanah coklat
-  // & tidak bercahaya; DIPERBAIKI 15:52 — pencocokan nama NODE ternyata
-  // tidak mengubah tampilan di ?v=50 meski kode ter-deploy; penyebabnya
-  // diduga nama node tidak cocok di scene three.js. Perbaikan: cocokkan
-  // berdasarkan NAMA MATERIAL ('Abu_Terakota', 'Lantai1_Krem') yang pasti
-  // ada di .glb, tangani material tunggal maupun array, dan set
-  // needsUpdate agar three.js mengompilasi ulang materialnya.
-  // Tanah COKLAT tanah (#6B4226) & lantai krem kayu hangat (#A67C52),
-  // keduanya DOFF (roughness 1, metalness 0, emissive hitam).
+  // TANAH & LANTAI diganti BIDANG aplikasi (2026-12-11 16:09, permintaan
+  // Angga: tanah coklat & tidak bercahaya): TIGA upaya gagal — override
+  // aplikasi v1 (nama node) & v2 (nama material) tidak mengubah tampilan,
+  // dan warna coklat yang dibakar ke .glb pun tetap tampil PUTIH di
+  // browser (?v=52, ?v=53 hard refresh). Akar masalah di render
+  // mesh .glb itu sendiri (bukan data/deploy — .glb live terverifikasi
+  // berisi coklat). Solusi definitif: SEMBUNYIKAN mesh .glb Tanah_Depan
+  // & Pelat_Lantai1, ganti dengan bidang PlaneGeometry aplikasi yang
+  // warnanya dikendalikan penuh: tanah COKLAT #6B4226, lantai krem kayu
+  // hangat #A67C52, keduanya DOFF (roughness 1, metalness 0).
+  // Bidang diletakkan sedikit DI ATAS permukaan asli (tanah Y 0.02,
+  // lantai Y 0.31) agar menutupi aslinya meski penyembunyian gagal.
   useEffect(() => {
     if (!gltf?.scene) return;
-    const WARNA_MATERIAL = {
-      Abu_Terakota: '#6B4226',
-      Lantai1_Krem: '#A67C52'
-    };
     gltf.scene.traverse((obj) => {
-      if (!obj.isMesh) return;
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      let diubah = false;
-      const baru = mats.map((mat) => {
-        if (!mat || !WARNA_MATERIAL[mat.name]) return mat;
-        const ganti = mat.clone();
-        ganti.color.set(WARNA_MATERIAL[mat.name]);
-        ganti.roughness = 1.0;
-        ganti.metalness = 0.0;
-        if (ganti.emissive) ganti.emissive.set('#000000');
-        ganti.needsUpdate = true;
-        diubah = true;
-        return ganti;
-      });
-      if (diubah) obj.material = Array.isArray(obj.material) ? baru : baru[0];
+      if (obj.name === 'Tanah_Depan' || obj.name === 'Pelat_Lantai1') {
+        obj.visible = false;
+      }
     });
   }, [gltf]);
 
@@ -171,6 +158,18 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
         onPointerOver={hoverAgen}
         onPointerOut={() => onHoverAgen(null)}
       />
+      {/* Bidang TANAH & LANTAI aplikasi (pengganti mesh .glb yang disembunyikan
+          di atas): tanah coklat #6B4226 (28x20, di Y 0.02, Z 1 — sama seperti
+          Tanah_Depan) & lantai krem kayu hangat #A67C52 (24x16, di Y 0.31 —
+          sedikit di atas atas pelat L1 Y 0.3). Keduanya doff. */}
+      <mesh position={[0, 0.02, 1]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[28, 20]} />
+        <meshStandardMaterial color="#6B4226" roughness={1} metalness={0} />
+      </mesh>
+      <mesh position={[0, 0.31, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[24, 16]} />
+        <meshStandardMaterial color="#A67C52" roughness={1} metalness={0} />
+      </mesh>
       {/* Cincin sorot agen di tiap slot aktif.
           slots.json memakai koordinat Blender (Z-up); konversi ke three.js
           (Y-up): Blender (x,y,z) -> three.js (x,z,-y). z slot = atas lantai,
