@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
-import { ANAK_TANGGA, LOOP_L1, dekatTangga, jalurKeSlot, jepitDelta, keadaanGerak, panjangJalur, posisiDiJalur, sudahTiba } from '../client/src/lib/gerak.js';
+import { ANAK_TANGGA, WAYPOINT, dekatTangga, jalurKeSlot, jepitDelta, keadaanGerak, panjangJalur, posisiDiJalur, ruteInspeksiCEO, sudahTiba } from '../client/src/lib/gerak.js';
 import { TAHAP_PROYEK, slugProyek, validasiNamaBerkas, validasiTahap } from '../client/src/lib/proyek.js';
 import { BATAS_ULANG, bolehHandoffLagi } from '../client/src/lib/handoff.js';
 import { buatNotulen, giliranTersisa, rapatPenuh } from '../client/src/lib/rapat.js';
@@ -23,21 +23,25 @@ function cek(nama, ok, detail = '') {
 }
 function tunggu(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
-// 1. Logika gerak
-cek('Anak tangga 16, pertama (7,-8,0.5)', ANAK_TANGGA.length === 16 && ANAK_TANGGA[0].x === 7 && ANAK_TANGGA[0].y === -8 && ANAK_TANGGA[0].z === 0.5);
-cek('Anak tangga terakhir (6,-9,~4.8)', ANAK_TANGGA[15].x === 6 && ANAK_TANGGA[15].y === -9 && Math.abs(ANAK_TANGGA[15].z - 4.8) < 0.01);
-cek('Loop L1 7 titik', LOOP_L1.length === 7);
-const dariL1 = { x: 3, y: -0.95, z: 0.3, lantai: 1 };
-const keL1 = { x: -6, y: 3.05, z: 0.3, lantai: 1 };
+// 1. Logika gerak — REDESAIN: tangga LURUS tengah (X=0, Y -1..+3,8,
+// Z 0,3..4,3, 16 anak), koridor L2, waypoint redesain. Loop L1 dan tangga
+// spiral lama sudah TIDAK ADA.
+cek('Anak tangga lurus 16, X=0 semua', ANAK_TANGGA.length === 16 && ANAK_TANGGA.every((a) => a.x === 0));
+cek('Anak tangga pertama (0,-0.85,~0.43)', Math.abs(ANAK_TANGGA[0].y - (-0.85)) < 0.01 && Math.abs(ANAK_TANGGA[0].z - 0.425) < 0.01);
+cek('Anak tangga terakhir (0,3.65,~4.18)', Math.abs(ANAK_TANGGA[15].y - 3.65) < 0.01 && Math.abs(ANAK_TANGGA[15].z - 4.175) < 0.01);
+cek('Anak tangga z naik monoton', ANAK_TANGGA.every((a, i) => i === 0 || a.z > ANAK_TANGGA[i - 1].z));
+cek('Waypoint tangga + koridor L2 ada', Boolean(WAYPOINT.tangga_kaki_L1 && WAYPOINT.tangga_puncak_L2 && WAYPOINT.koridor_L2_utara && WAYPOINT.koridor_L2_selatan && WAYPOINT.tengah_area_agen_L1));
+cek('Waypoint depan ruangan L2 ada (8 ruangan)', Boolean(WAYPOINT.depan_MeetingRoom && WAYPOINT.depan_TrainingRoom && WAYPOINT.depan_HRRoom && WAYPOINT.depan_BreakRoom && WAYPOINT.depan_CEOOffice && WAYPOINT.depan_ServerRoom && WAYPOINT.depan_FinanceRoom && WAYPOINT.depan_Pantry));
+const dariL1 = { x: -7.8, y: 1.95, z: 0.3, lantai: 1 };
+const keL1 = { x: 3, y: 1.95, z: 0.3, lantai: 1 };
 const jalurL1 = jalurKeSlot(dariL1, keL1);
-cek('Jalur L1->L1: mulai dari posisi, akhir di tujuan', jalurL1[0].x === 3 && jalurL1[jalurL1.length - 1].x === -6 && jalurL1[jalurL1.length - 1].y === 3.05);
+cek('Jalur L1->L1: mulai dari posisi, akhir di tujuan', jalurL1[0].x === -7.8 && jalurL1[jalurL1.length - 1].x === 3 && jalurL1[jalurL1.length - 1].y === 1.95);
 cek('Jalur L1->L1: semua titik z=0.3 (tetap di lantai 1)', jalurL1.every((p) => p.z === 0.3));
-const keL2 = { x: -6, y: -4.95, z: 4.6, lantai: 2 };
+cek('Jalur L1->L1: lewat lorong tengah (0,0.5,0.3)', jalurL1.some((p) => p.x === 0 && p.y === 0.5 && p.z === 0.3));
+const keL2 = { x: -0.75, y: 4.0, z: 4.3, lantai: 2 };
 const jalurNaik = jalurKeSlot(dariL1, keL2);
-cek('Jalur L1->L2: melewati tangga (z naik ke 4.6)', jalurNaik.some((p) => p.z > 4.5) && jalurNaik[jalurNaik.length - 1].z === 4.6);
+cek('Jalur L1->L2: melewati tangga (z naik ke 4.3)', jalurNaik.some((p) => p.z > 4.2) && jalurNaik[jalurNaik.length - 1].z === 4.3);
 cek('Jalur L1->L2: 16 anak tangga muncul berurutan naik', (() => {
-  // Anak tangga 16 (z 4,805) sedikit di atas lantai 2 (4,6) — sesuai verifikasi
-  // Tahap 1: anak teratas 0,20 di atas pelat. Jadi cek urutan anaknya, bukan z monoton.
   let idxTerakhir = -1;
   for (const anak of ANAK_TANGGA) {
     const idx = jalurNaik.findIndex((p, i) => i > idxTerakhir && p.x === anak.x && p.y === anak.y && p.z === anak.z);
@@ -46,17 +50,31 @@ cek('Jalur L1->L2: 16 anak tangga muncul berurutan naik', (() => {
   }
   return true;
 })());
-const dariL2 = { x: -6, y: -4.95, z: 4.6, lantai: 2 };
+cek('Jalur L1->L2: tangga lurus X=0 (bukan spiral)', jalurNaik.filter((p) => p.z > 0.3 && p.z < 4.3).every((p) => p.x === 0));
+const dariL2 = { x: -0.75, y: 4.0, z: 4.3, lantai: 2 };
 const jalurTurun = jalurKeSlot(dariL2, keL1);
-cek('Jalur L2->L1: akhir di tujuan lantai 1', jalurTurun[jalurTurun.length - 1].z === 0.3 && jalurTurun[jalurTurun.length - 1].x === -6);
+cek('Jalur L2->L1: akhir di tujuan lantai 1', jalurTurun[jalurTurun.length - 1].z === 0.3 && jalurTurun[jalurTurun.length - 1].x === 3);
+cek('Jalur L2->L1: anak tangga turun berurutan', (() => {
+  let idxTerakhir = -1;
+  for (const anak of [...ANAK_TANGGA].reverse()) {
+    const idx = jalurTurun.findIndex((p, i) => i > idxTerakhir && p.x === anak.x && p.y === anak.y && p.z === anak.z);
+    if (idx === -1) return false;
+    idxTerakhir = idx;
+  }
+  return true;
+})());
+const ruteCEO = ruteInspeksiCEO();
+cek('Rute inspeksi CEO: mulai & berakhir di meja CEO (-9,6.3,4.3)', ruteCEO[0].x === -9 && ruteCEO[0].y === 6.3 && ruteCEO[0].z === 4.3 && ruteCEO[ruteCEO.length - 1].x === -9 && ruteCEO[ruteCEO.length - 1].z === 4.3);
+cek('Rute inspeksi CEO: turun ke lantai 1 (ada titik z=0.3)', ruteCEO.some((p) => p.z === 0.3));
+cek('Rute inspeksi CEO: melewati lorong depan meja agen', ruteCEO.some((p) => p.x === -6 && p.y === 0.5) && ruteCEO.some((p) => p.x === 6 && p.y === 0.5));
 cek('Panjang jalur > 0', panjangJalur(jalurL1) > 0);
-cek('posisiDiJalur(0) = awal', (() => { const p = posisiDiJalur(jalurL1, 0); return p.x === 3 && p.y === -0.95; })());
-cek('posisiDiJalur(panjang) = akhir + selesai', (() => { const p = posisiDiJalur(jalurL1, panjangJalur(jalurL1)); return p.selesai && p.x === -6; })());
+cek('posisiDiJalur(0) = awal', (() => { const p = posisiDiJalur(jalurL1, 0); return p.x === -7.8 && p.y === 1.95; })());
+cek('posisiDiJalur(panjang) = akhir + selesai', (() => { const p = posisiDiJalur(jalurL1, panjangJalur(jalurL1)); return p.selesai && p.x === 3; })());
 cek('posisiDiJalur tengah: ada rotasi hadap', (() => { const p = posisiDiJalur(jalurL1, 1); return Number.isFinite(p.rotasiZ); })());
 cek('sudahTiba: dekat = tiba, jauh = belum', sudahTiba({ x: 0, y: 0, z: 0 }, { x: 0.2, y: 0, z: 0 }) && !sudahTiba({ x: 0, y: 0, z: 0 }, { x: 5, y: 0, z: 0 }));
 cek('jepitDelta: 10 -> 0.05, 0.01 tetap, negatif -> 0', jepitDelta(10) === 0.05 && jepitDelta(0.01) === 0.01 && jepitDelta(-1) === 0);
 cek('keadaanGerak: berdiri/berjalan/naik-tangga', keadaanGerak({ bergerak: false, diTangga: false }) === 'berdiri' && keadaanGerak({ bergerak: true, diTangga: false }) === 'berjalan' && keadaanGerak({ bergerak: true, diTangga: true }) === 'naik-tangga');
-cek('dekatTangga: di tiang = ya, di meja = tidak', dekatTangga({ x: 6, y: -8, z: 2 }) && !dekatTangga({ x: -6, y: 0, z: 0.3 }));
+cek('dekatTangga: di tangga lurus = ya, di meja = tidak', dekatTangga({ x: 0, y: 1, z: 2 }) && !dekatTangga({ x: -7.8, y: 1.95, z: 0.3 }));
 
 // 2. Logika proyek/handoff/rapat
 cek('Tahap proyek 6: ide..publikasi', TAHAP_PROYEK.length === 6 && TAHAP_PROYEK[0].id === '01-ide' && TAHAP_PROYEK[5].id === '06-publikasi');
@@ -180,7 +198,8 @@ cek('Bundle memuat "Handoff Antar-Agen"', bundle.includes('Handoff Antar-Agen'))
 cek('Bundle memuat "Chat &"', bundle.includes('Chat &'));
 cek('Bundle memuat "Ruang rapat"', bundle.includes('Ruang rapat'));
 cek('Bundle memuat "Jalan ke sana"', bundle.includes('Jalan ke sana'));
-cek('Bundle memuat "Lanjutkan loop"', bundle.includes('Lanjutkan loop'));
+cek('Bundle memuat "Kembali ke meja"', bundle.includes('Kembali ke meja'));
+cek('Bundle memuat "Inspeksi (turun ke L1)"', bundle.includes('Inspeksi (turun ke L1)'));
 
 const ringkasan = [
   'TAHAP7_FASE7_UJI',
@@ -188,7 +207,7 @@ const ringkasan = [
   `Hasil: ${hasil.length - gagal}/${hasil.length} lolos`,
   ...hasil,
   'Catatan: uji ini skrip Node saja (logika gerak/proyek/handoff/rapat, API, build). Panel dan gerak 3D di browser HP BELUM TERVERIFIKASI (pelaksana tidak membuka browser manual, sesuai PRD A-04).',
-  'Gerak karakter: jalur dari titik terverifikasi Blender (loop L1 + 16 anak tangga); pindah lantai hanya lewat tangga; tanpa teleport; delta dijepit 0,05 detik; pose berdiri/berjalan/naik-tangga. Pose duduk belum ada klip animasinya di .glb.',
+  'Gerak karakter: jalur dari titik terverifikasi Blender redesain (tangga lurus tengah 16 anak + koridor L2 + depan ruangan); pindah lantai hanya lewat tangga; tanpa teleport; delta dijepit 0,05 detik; pose berdiri/berjalan/naik-tangga; rute inspeksi CEO pulang-pergi. Model baru statis (tanpa animasi baked) — gerak dihitung aplikasi. Pose duduk belum ada.',
   'File Tahap 1-6 tidak diubah.'
 ].join('\n');
 fs.writeFileSync(LOG, ringkasan);

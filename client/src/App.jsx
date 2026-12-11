@@ -12,7 +12,28 @@ import slots from './data/slots.json';
 import { LABEL_STATUS, tugasAktifAgen } from './lib/tugas';
 import { presetRealtime, PRESET } from './lib/preset';
 import { ANGLE_KAMERA, sudutKamera } from './lib/kamera';
+import { WAYPOINT } from './lib/gerak';
 import { SAKELAR_DEFAULT, labelAwal, labelHover, labelKlik, labelLepas, labelTampil, rekamAwal, rekamBerhenti, rekamMulai } from './lib/interaksi';
+
+// Tujuan gerak: slot aktif + depan ruangan L2 + titik L1 (koordinat Blender).
+// Dipakai panel Gerak: agen berjalan ke sana lewat tangga bila beda lantai.
+const TUJUAN_GERAK = [
+  ...slots.filter((s) => s.status === 'aktif').map((s) => ({
+    kunci: s.nama,
+    label: `${s.nama_karakter} — ${s.lantai}`,
+    tujuan: { x: s.x, y: s.y, z: s.z, lantai: s.lantai === 'Lantai 2' ? 2 : 1 }
+  })),
+  { kunci: 'ruang-meeting', label: 'Meeting Room — Lantai 2', tujuan: { ...WAYPOINT.depan_MeetingRoom, lantai: 2 } },
+  { kunci: 'ruang-training', label: 'Training Room — Lantai 2', tujuan: { ...WAYPOINT.depan_TrainingRoom, lantai: 2 } },
+  { kunci: 'ruang-hr', label: 'HR Room — Lantai 2', tujuan: { ...WAYPOINT.depan_HRRoom, lantai: 2 } },
+  { kunci: 'ruang-break', label: 'Break Room — Lantai 2', tujuan: { ...WAYPOINT.depan_BreakRoom, lantai: 2 } },
+  { kunci: 'ruang-pantry', label: 'Pantry — Lantai 2', tujuan: { ...WAYPOINT.depan_Pantry, lantai: 2 } },
+  { kunci: 'ruang-ceo', label: 'CEO Office — Lantai 2', tujuan: { ...WAYPOINT.depan_CEOOffice, lantai: 2 } },
+  { kunci: 'ruang-server', label: 'Server Room — Lantai 2', tujuan: { ...WAYPOINT.depan_ServerRoom, lantai: 2 } },
+  { kunci: 'ruang-finance', label: 'Finance Room — Lantai 2', tujuan: { ...WAYPOINT.depan_FinanceRoom, lantai: 2 } },
+  { kunci: 'tengah-agen', label: 'Tengah area agen — Lantai 1', tujuan: { ...WAYPOINT.tengah_area_agen_L1, lantai: 1 } },
+  { kunci: 'pintu-masuk', label: 'Pintu masuk — Lantai 1', tujuan: { ...WAYPOINT.pintu_masuk_L1, lantai: 1 } }
+];
 
 const KUNCI_PRESET = 'kantor-ai-preset'; // 'siang' | 'sore' | 'malam' | 'otomatis'
 
@@ -114,8 +135,8 @@ export default function App() {
     setKeadaanKarakter((k) => ({ ...k, [karakter]: keadaan }));
   }, []);
 
-  const onTibaGerak = useCallback(({ karakter, slot }) => {
-    setTibaInfo({ karakter, slot: slot.nama_karakter || slot.nama, waktu: new Date().toLocaleTimeString('id-ID') });
+  const onTibaGerak = useCallback(({ karakter, label }) => {
+    setTibaInfo({ karakter, slot: label || '', waktu: new Date().toLocaleTimeString('id-ID') });
   }, []);
 
   const agenNonaktif = useMemo(
@@ -275,8 +296,6 @@ export default function App() {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '10px 14px', background: '#f3f4f6' }}>
         <span style={{ fontSize: 13, alignSelf: 'center', fontWeight: 600 }}>Tampilkan:</span>
         {sakelarBtn('sorotAgen', 'Sorot Agen')}
-        {sakelarBtn('pejalan', 'Adegan Pejalan')}
-        {sakelarBtn('laluLintas', 'Lalu Lintas')}
       </div>
 
       <main style={{ flex: 1, minHeight: 0, position: 'relative' }}>
@@ -331,17 +350,17 @@ export default function App() {
               {tibaInfo?.karakter === slotTampil.nama_karakter && ` · tiba di ${tibaInfo.slot} (${tibaInfo.waktu})`}
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
                 <select value={slotTujuan} onChange={(e) => setSlotTujuan(e.target.value)} style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid #aaa' }}>
-                  <option value="">Pilih slot tujuan…</option>
-                  {slots.filter((s) => s.status === 'aktif').map((s) => (
-                    <option key={s.nama} value={s.nama}>{s.nama_karakter} — {s.lantai}</option>
+                  <option value="">Pilih tujuan…</option>
+                  {TUJUAN_GERAK.map((t) => (
+                    <option key={t.kunci} value={t.kunci}>{t.label}</option>
                   ))}
                 </select>
                 <button
                   onClick={() => {
-                    const slot = slots.find((s) => s.nama === slotTujuan);
-                    if (!slot) return;
+                    const t = TUJUAN_GERAK.find((x) => x.kunci === slotTujuan);
+                    if (!t) return;
                     setTibaInfo(null);
-                    setTujuanGerak({ karakter: slotTampil.nama_karakter, mode: 'jalan', slot, kunci: Date.now() });
+                    setTujuanGerak({ karakter: slotTampil.nama_karakter, mode: 'jalan', tujuan: { ...t.tujuan, label: t.label }, kunci: Date.now() });
                   }}
                   disabled={!slotTujuan}
                   style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #1f6feb', background: '#1f6feb', color: '#fff', cursor: 'pointer' }}
@@ -355,20 +374,31 @@ export default function App() {
                   Berhenti
                 </button>
                 <button
-                  onClick={() => setTujuanGerak({ karakter: slotTampil.nama_karakter, mode: 'loop', kunci: Date.now() })}
+                  onClick={() => setTujuanGerak({ karakter: slotTampil.nama_karakter, mode: 'kembali', kunci: Date.now() })}
                   style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #888', background: '#fff', cursor: 'pointer' }}
                 >
-                  Lanjutkan loop
+                  Kembali ke meja
                 </button>
+                {slotTampil.nama_karakter === 'Angga' && (
+                  <button
+                    onClick={() => {
+                      setTibaInfo(null);
+                      setTujuanGerak({ karakter: 'Angga', mode: 'inspeksi', kunci: Date.now() });
+                    }}
+                    style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #7c3aed', background: '#7c3aed', color: '#fff', cursor: 'pointer' }}
+                  >
+                    Inspeksi (turun ke L1)
+                  </button>
+                )}
               </div>
-              <p style={{ color: '#666', margin: '6px 0 0' }}>Pindah lantai hanya lewat tangga; tujuan baru dihitung dari posisi saat ini (tanpa reset/teleport).</p>
+              <p style={{ color: '#666', margin: '6px 0 0' }}>Pindah lantai hanya lewat tangga tengah; tujuan baru dihitung dari posisi saat ini (tanpa reset/teleport).</p>
             </div>
           )}
         </div>
       )}
 
       <footer style={{ padding: '8px 14px', fontSize: 12, background: '#f3f4f6', color: '#444' }}>
-        Tahap 7 Fase 7 — Proyek konten, handoff, chat/rapat, gerak karakter (klik Vina/Budi untuk mengatur gerak).
+        Redesain — Kantor 2 lantai terbuka (klik agen untuk mengatur gerak; semua agen bisa naik-turun tangga tengah).
       </footer>
     </div>
   );

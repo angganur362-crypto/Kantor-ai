@@ -68,7 +68,7 @@ async function api(p, opsi = {}) {
 try {
   await tunggu(2500);
   const agenAwal = await api('/api/agen');
-  cek('GET /api/agen 14 entri (12 aktif + 2 cadangan)', agenAwal.status === 200 && agenAwal.data.agen.length === 14 && agenAwal.data.agen.filter((a) => a.aktif).length === 12);
+  cek('GET /api/agen 17 entri (12 aktif + 5 cadangan)', agenAwal.status === 200 && agenAwal.data.agen.length === 17 && agenAwal.data.agen.filter((a) => a.aktif).length === 12);
   cek('Agen awal punya peran (Angga = CEO)', agenAwal.data.agen.find((a) => a.nama === 'Angga')?.peran === 'CEO');
   cek('Agen awal Vina = Video Editor & Graphic Designer', agenAwal.data.agen.find((a) => a.nama === 'Vina')?.peran === 'Video Editor & Graphic Designer');
 

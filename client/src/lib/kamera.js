@@ -7,16 +7,26 @@
 // Inilah akar masalah tampilan hitam/putih sebelumnya: nilai Blender dipakai
 // mentah di three.js sehingga kamera berada di bawah tanah (Y negatif) dan
 // gedung tidak pernah masuk bingkai. Jangan kembalikan ke nilai Blender.
-export const POSISI_DEFAULT = [0, 14, 36];
-export const TARGET_DEFAULT = [0, 4, 0];
+//
+// REDESAIN (2026-12-11): gedung baru 24 lebar (X -12..+12) x 16 dalam
+// (Y -8..+8), 2 lantai terbuka tanpa atap, tinggi dinding ~5,8. Kamera
+// disesuaikan: default lebih dekat (30, bukan 36) karena gedung lebih lebar;
+// target Y=2 (tengah gedung); tur radius 35 / tinggi 16 / pusat [0,3,0].
+export const POSISI_DEFAULT = [0, 14, 30];
+export const TARGET_DEFAULT = [0, 2, 0];
+
+// Pusat orbit tur 360 (tengah gedung secara vertikal) + radius/tinggi orbit.
+export const TUR_PUSAT = [0, 3, 0];
+export const TUR_RADIUS = 35;
+export const TUR_TINGGI = 16;
 
 export const ANGLE_KAMERA = {
-  depan: { label: 'Depan', posisi: [0, 8, 30], target: [0, 3.5, 0] },
+  depan: { label: 'Depan', posisi: [0, 10, 28], target: [0, 2.5, 0] },
   atas: { label: 'Dari Atas', posisi: [0, 50, 4], target: [0, 0, 0] },
-  kanan: { label: 'Samping Kanan', posisi: [38, 10, 0], target: [0, 4, 0] },
-  kiri: { label: 'Samping Kiri', posisi: [-38, 10, 0], target: [0, 4, 0] },
-  belakang: { label: 'Belakang', posisi: [0, 10, -38], target: [0, 4, 0] },
-  pejalan: { label: 'Mata Pejalan', posisi: [0, 1.7, 20], target: [0, 2, 0] }
+  kanan: { label: 'Samping Kanan', posisi: [32, 10, 0], target: [0, 3, 0] },
+  kiri: { label: 'Samping Kiri', posisi: [-32, 10, 0], target: [0, 3, 0] },
+  belakang: { label: 'Belakang', posisi: [0, 10, -32], target: [0, 3, 0] },
+  pejalan: { label: 'Mata Pejalan', posisi: [0, 1.7, 18], target: [0, 2, 0] }
 };
 
 export function sudutKamera(nama) {
@@ -45,6 +55,6 @@ export function sudutTur(waktuDetik, sudutAwal = 0) {
 
 // Posisi tur dalam koordinat three.js (Y-up): lingkaran di bidang XZ pada
 // ketinggian Y = tinggi, berpusat di (pusat[0], pusat[2]).
-export function posisiTur(sudut, radius = 35, tinggi = 18, pusat = [0, 4, 0]) {
+export function posisiTur(sudut, radius = TUR_RADIUS, tinggi = TUR_TINGGI, pusat = TUR_PUSAT) {
   return [pusat[0] + Math.cos(sudut) * radius, tinggi, pusat[2] + Math.sin(sudut) * radius];
 }

@@ -1,43 +1,54 @@
 // Logika gerak karakter — murni (tanpa React), dipakai Scene3D dan skrip uji.
-// Rekomendasi Muse (PRD 11.18 / Fitur 7.17):
-// 1. Gerak dihitung di aplikasi (three.js), memakai animasi .glb yang sudah ada
-//    (Vina loop L1, Budi naik tangga) — tidak ada animasi baru di Blender.
-// 2. Jalur memakai titik terverifikasi dari Blender: loop L1 (Jalur_Berjalan_L1,
-//    Tahap 5 Fase 3) dan 16 anak tangga spiral (koordinat_terukur.json).
-//    Pindah lantai hanya lewat tangga; tidak ada teleport.
-// 3. Tujuan baru dihitung dari posisi saat ini (re-planning), bukan dari slot awal.
-// 4. Tab tidak aktif tidak membuat lompatan: delta waktu dijepit (maks 0,05 detik)
-//    dan animasi dijeda saat tab tersembunyi.
-// 5. Pose mengikuti keadaan (berdiri/berjalan/naik tangga) dengan crossfade
-//    antar aksi .glb; 'duduk' belum ada klip animasinya di .glb (BELUM DIBUAT).
+// REDESAIN (2026-12-11): kantor 2 lantai terbuka. Jalur memakai titik
+// terverifikasi dari Blender (karakter_redesain.json / layout_redesain.json):
+// tangga LURUS tengah (X -1.5..+1.5, kaki Y=-1 z=0.3 -> puncak Y=+3.8 z=4.3,
+// 16 anak), koridor L2, dan depan tiap ruangan L2.
+// Pindah lantai hanya lewat tangga; tidak ada teleport.
+// Tujuan baru dihitung dari posisi saat ini (re-planning), bukan dari slot awal.
+// Tab tidak aktif tidak membuat lompatan: delta waktu dijepit (maks 0,05 detik).
+// Pose mengikuti keadaan (berdiri/berjalan/naik tangga).
+// Model baru STATIS (tanpa animasi baked di .glb) — gerak dihitung aplikasi;
+// tidak ada klip animasi baru yang diklaim. Pose "duduk" belum ada.
 
 export const KECEPATAN_JALAN = 1.2; // meter/detik
 export const AMBANG_TIBA = 0.3; // meter
 
-// Titik loop L1 (Jalur_Berjalan_L1, Tahap 5 Fase 3), z = atas lantai 1.
-export const LOOP_L1 = [
-  { x: 3, y: -0.95, z: 0.3 },
-  { x: 5, y: -6, z: 0.3 },
-  { x: 5, y: -10, z: 0.3 },
-  { x: 0, y: -10, z: 0.3 },
-  { x: -3, y: -6, z: 0.3 },
-  { x: -3, y: -1, z: 0.3 },
-  { x: 0, y: 0, z: 0.3 }
+// Waypoint (koordinat Blender Z-up) — sama dengan karakter_redesain.json.
+export const WAYPOINT = {
+  tangga_kaki_L1: { x: 0, y: -2.0, z: 0.3 },
+  tangga_puncak_L2: { x: 0, y: 5.0, z: 4.3 },
+  koridor_L2_tengah: { x: 0, y: 0, z: 4.3 },
+  koridor_L2_utara: { x: 0, y: 4.0, z: 4.3 },
+  koridor_L2_selatan: { x: 0, y: -4.0, z: 4.3 },
+  depan_MeetingRoom: { x: -0.75, y: 4.0, z: 4.3 },
+  depan_TrainingRoom: { x: 0.75, y: 4.0, z: 4.3 },
+  depan_HRRoom: { x: -0.75, y: -4.0, z: 4.3 },
+  depan_BreakRoom: { x: 0.75, y: -4.0, z: 4.3 },
+  depan_CEOOffice: { x: -5.25, y: 4.0, z: 4.3 },
+  depan_ServerRoom: { x: 5.25, y: 4.0, z: 4.3 },
+  depan_FinanceRoom: { x: -5.25, y: -4.0, z: 4.3 },
+  depan_Pantry: { x: 5.25, y: -4.0, z: 4.3 },
+  pintu_masuk_L1: { x: 0, y: -8.0, z: 0.3 },
+  tengah_area_agen_L1: { x: 0, y: 0.5, z: 0.3 }
+};
+
+// Titik jalan di depan kelompok meja (lorong tengah L1, Y=0.5) — dipakai
+// rute inspeksi CEO saat mengecek agen.
+export const LORONG_INSPEKSI = [
+  { x: -6, y: 0.5, z: 0.3 },
+  { x: 6, y: 0.5, z: 0.3 }
 ];
 
-// 16 anak tangga spiral: jarak 1,0 dari tiang (6,-8), sudut 0..270 derajat,
-// naik 0,287 per anak — sama dengan koordinat_terukur.json.
-export const ANAK_TANGGA = Array.from({ length: 16 }, (_, i) => {
-  const sudut = (i * 18 * Math.PI) / 180;
-  return {
-    x: 6 + Math.cos(sudut),
-    y: -8 + Math.sin(sudut),
-    z: 0.5 + i * 0.287
-  };
-});
+// 16 anak tangga LURUS tengah: X=0, Y -1 -> +3.8 (0,3/anak), Z 0,3 -> 4,3
+// (naik 0,25/anak) — sama dengan karakter_redesain.json.
+export const ANAK_TANGGA = Array.from({ length: 16 }, (_, i) => ({
+  x: 0,
+  y: -1 + (i + 0.5) * 0.3,
+  z: 0.3 + (i + 0.5) * 0.25
+}));
 
-export const PANGKAL_TANGGA = { x: 7, y: -8, z: 0.3 }; // anak 01
-export const PUNCAK_TANGGA = { x: 6, y: -9, z: 4.6 }; // atas lantai 2, dekat anak 16
+export const PANGKAL_TANGGA = { x: 0, y: -1, z: 0.3 }; // kaki tangga L1
+export const PUNCAK_TANGGA = { x: 0, y: 3.8, z: 4.3 }; // puncak tangga L2
 
 export function jarak(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -59,72 +70,89 @@ export function keadaanGerak({ bergerak, diTangga }) {
   return 'berjalan';
 }
 
+// Di tangga lurus tengah: |x| <= 1,6, Y -1..3,8, dan sudah naik dari lantai.
 export function dekatTangga(pos) {
-  return Math.hypot(pos.x - 6, pos.y - (-8)) <= 1.6 && pos.z >= 0.3 && pos.z <= 4.9;
+  return Math.abs(pos.x) <= 1.6 && pos.y >= -1 && pos.y <= 3.8 && pos.z > 0.3 && pos.z < 4.3;
 }
 
-function indeksLoopTerdekat(pos) {
-  let idx = 0;
-  let dMin = Infinity;
-  LOOP_L1.forEach((p, i) => {
-    const d = jarak(pos, p);
-    if (d < dMin) { dMin = d; idx = i; }
-  });
-  return idx;
+function dekat(pos, titik, ambang = 0.6) {
+  return Math.hypot(pos.x - titik.x, pos.y - titik.y) <= ambang;
 }
 
-function jalurLoop(dariIdx, keIdx) {
-  // Dua arah sepanjang loop; pilih yang lebih pendek (jumlah titik).
-  const n = LOOP_L1.length;
-  const maju = [];
-  for (let i = dariIdx; ; i = (i + 1) % n) {
-    maju.push(LOOP_L1[i]);
-    if (i === keIdx) break;
+// Koridor L2 (X=0) dari tangga menuju ruangan: utara (Y=4) untuk ruangan
+// baris belakang (Y 0..8), selatan (Y=-4) untuk ruangan baris depan (Y -8..0).
+function koridorKe(tujuan) {
+  const segmen = [];
+  if (tujuan.y >= 0) {
+    segmen.push(WAYPOINT.koridor_L2_utara);
+  } else {
+    segmen.push(WAYPOINT.koridor_L2_utara, WAYPOINT.koridor_L2_tengah, WAYPOINT.koridor_L2_selatan);
   }
-  const mundur = [];
-  for (let i = dariIdx; ; i = (i - 1 + n) % n) {
-    mundur.push(LOOP_L1[i]);
-    if (i === keIdx) break;
-  }
-  return maju.length <= mundur.length ? maju : mundur;
+  return segmen;
 }
 
-// Susun jalur (waypoint) dari posisi sekarang ke slot tujuan.
+// Susun jalur (waypoint) dari posisi sekarang ke tujuan.
 // dari: {x,y,z,lantai} (lantai 1 atau 2). tujuan: {x,y,z,lantai}.
+// L1->L1 lewat lorong tengah (Y=0.5) agar tidak menabrak meja.
+// Pindah lantai hanya lewat tangga lurus tengah.
 export function jalurKeSlot(dari, tujuan) {
   const lantaiDari = dari.lantai === 2 ? 2 : 1;
   const lantaiKe = tujuan.lantai === 2 ? 2 : 1;
   const posisi = { x: dari.x, y: dari.y, z: dari.z };
   const target = { x: tujuan.x, y: tujuan.y, z: tujuan.z };
   const jalur = [posisi];
+  const tengah = WAYPOINT.tengah_area_agen_L1;
+  const kaki = WAYPOINT.tangga_kaki_L1;
+  const puncak = WAYPOINT.tangga_puncak_L2;
 
   if (lantaiDari === 1 && lantaiKe === 1) {
-    const iDari = indeksLoopTerdekat(posisi);
-    const iKe = indeksLoopTerdekat(target);
-    const segmen = jalurLoop(iDari, iKe);
-    jalur.push(...segmen.slice(1));
+    if (!dekat(posisi, tengah)) jalur.push(tengah);
     jalur.push(target);
   } else if (lantaiDari === 1 && lantaiKe === 2) {
-    const iDari = indeksLoopTerdekat(posisi);
-    const iPangkal = indeksLoopTerdekat(PANGKAL_TANGGA);
-    jalur.push(...jalurLoop(iDari, iPangkal).slice(1));
+    if (!dekat(posisi, tengah)) jalur.push(tengah);
+    jalur.push(kaki);
     jalur.push(...ANAK_TANGGA);
-    jalur.push(PUNCAK_TANGGA);
+    jalur.push(puncak);
+    jalur.push(...koridorKe(target));
     jalur.push(target);
   } else if (lantaiDari === 2 && lantaiKe === 1) {
-    jalur.push(PUNCAK_TANGGA);
+    jalur.push(...koridorKe(posisi).reverse());
+    jalur.push(puncak);
     jalur.push(...[...ANAK_TANGGA].reverse());
-    jalur.push(PANGKAL_TANGGA);
-    const iPangkal = indeksLoopTerdekat(PANGKAL_TANGGA);
-    const iKe = indeksLoopTerdekat(target);
-    jalur.push(...jalurLoop(iPangkal, iKe).slice(1));
+    jalur.push(kaki);
+    jalur.push(tengah);
     jalur.push(target);
   } else {
-    // Lantai 2 ke lantai 2: lewat area tangga (ruang terbuka), lalu ke tujuan.
-    jalur.push(PUNCAK_TANGGA);
+    // Lantai 2 ke lantai 2: lewat koridor tengah, lalu ke tujuan.
+    jalur.push(...koridorKe(posisi).reverse());
+    jalur.push(...koridorKe(target));
     jalur.push(target);
   }
   return jalur;
+}
+
+// Rute INSPEKSI CEO (pulang-pergi): CEO Office L2 -> tangga tengah ->
+// area agen L1 (berjalan di depan kelompok meja, mengecek) -> kembali naik
+// ke CEO Office. Dipakai saat Angga memilih "Inspeksi".
+export function ruteInspeksiCEO() {
+  const ceo = { x: -9, y: 6.3, z: 4.3 };
+  const turun = [
+    WAYPOINT.depan_CEOOffice,
+    WAYPOINT.koridor_L2_utara,
+    WAYPOINT.tangga_puncak_L2,
+    ...[...ANAK_TANGGA].reverse(),
+    WAYPOINT.tangga_kaki_L1,
+    WAYPOINT.tengah_area_agen_L1,
+    LORONG_INSPEKSI[0],
+    LORONG_INSPEKSI[1],
+    WAYPOINT.tengah_area_agen_L1,
+    WAYPOINT.tangga_kaki_L1,
+    ...ANAK_TANGGA,
+    WAYPOINT.tangga_puncak_L2,
+    WAYPOINT.koridor_L2_utara,
+    WAYPOINT.depan_CEOOffice
+  ];
+  return [ceo, ...turun, ceo];
 }
 
 export function panjangJalur(jalur) {

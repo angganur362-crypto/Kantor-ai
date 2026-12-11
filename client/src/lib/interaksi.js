@@ -1,21 +1,20 @@
 // Logika interaksi — murni (tanpa React), dipakai aplikasi dan skrip uji.
 // Sakelar (PRD 11.4), label agen (PRD 11.5), rekam tur (PRD 11.3).
-
-// Objek .glb per sakelar (berdasar nama objek di kantor-ai.glb)
+//
+// REDESAIN (2026-12-11): sakelar "Lalu Lintas" dan "Adegan Pejalan" DIHAPUS.
+// Model baru tidak punya kendaraan, jalur kendaraan, maupun animasi baked
+// (tidak ada Mobil/Motor/Jalur_Kendaraan dan tidak ada clip .glb). Semua
+// 12 karakter statis di .glb dan geraknya dihitung aplikasi (lib/gerak).
+// Satu-satunya sakelar tampilan yang tersisa: "Sorot Agen".
 export function objekUntukSakelar(namaSakelar) {
-  if (namaSakelar === 'laluLintas') return ['Mobil_1', 'Mobil_2', 'Motor_1', 'Motor_2', 'Jalur_Kendaraan'];
-  if (namaSakelar === 'pejalan') return ['Karakter_Vina', 'Karakter_Budi', 'Jalur_Berjalan_L1', 'Jalur_Naik_Tangga'];
   return [];
 }
 
-// Animasi .glb per sakelar (nama clip di kantor-ai.glb)
 export function animasiUntukSakelar(namaSakelar) {
-  if (namaSakelar === 'laluLintas') return ['Mobil_1Action', 'Mobil_2Action', 'Motor_1Action', 'Motor_2Action'];
-  if (namaSakelar === 'pejalan') return ['Karakter_VinaAction', 'Karakter_BudiAction'];
   return [];
 }
 
-export const SAKELAR_DEFAULT = { sorotAgen: true, pejalan: true, laluLintas: true };
+export const SAKELAR_DEFAULT = { sorotAgen: true };
 
 // Label agen — state machine hover / pin (klik) / lepas.
 // state: { hover: nama|null, pin: nama|null }

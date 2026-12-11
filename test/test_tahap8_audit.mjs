@@ -31,7 +31,7 @@ for (const f of ['agen.json', 'token.json', 'provider.json', 'slots.json', 'pres
   }
 }
 const agen = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'agen.json'), 'utf-8'));
-cek('Agen produksi: 14 slot, 12 aktif (maks ditegakkan)', agen.agen.length === 14 && agen.agen.filter((a) => a.aktif).length === 12);
+cek('Agen produksi: 17 slot, 12 aktif (maks ditegakkan)', agen.agen.length === 17 && agen.agen.filter((a) => a.aktif).length === 12);
 const token = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'token.json'), 'utf-8'));
 cek('Meter token produksi: sumber belum-ada, total 0', token.sumber === 'belum-ada' && token.catatan.length === 0);
 
@@ -55,7 +55,7 @@ cek('Kunci server: belum ada di produksi (tidak ada provider nyata)', !kunciServ
 
 // 3. .glb aplikasi sama dengan .glb Blender
 const hash = (f) => crypto.createHash('md5').update(fs.readFileSync(f)).digest('hex');
-cek('GLB aplikasi = GLB Blender (md5 sama)', hash(path.join(ROOT, 'client', 'public', 'kantor-ai.glb')) === hash(path.join(ROOT, '..', 'blender', 'kantor-ai.glb')));
+cek('GLB aplikasi = GLB Blender redesain (md5 sama)', hash(path.join(ROOT, 'client', 'public', 'kantor-ai.glb')) === hash(path.join(ROOT, '..', 'blender', 'redesain', 'kantor-ai-baru.glb')));
 cek('Build dist ada dan baru', fs.existsSync(path.join(ROOT, 'dist', 'index.html')) && fs.existsSync(path.join(ROOT, 'dist', 'kantor-ai.glb')));
 
 // 4. Probe keamanan pada server uji (DATA_DIR sementara)
@@ -107,7 +107,7 @@ try {
 
 // 5. Temuan tinjauan kode (dicatat, bukan uji otomatis)
 const temuan = [
-  'A-01 (FUNGSI): Scene3D visibilitychange — saat tab kembali terlihat, SEMUA aksi ber-bobot>0 dilanjutkan (paused=false), mengabaikan sakelar Lalu Lintas / Adegan Pejalan. Sakelar yang dimatikan bisa hidup lagi sendiri.',
+  'A-01 (OK): Sakelar Lalu Lintas / Adegan Pejalan dan efek visibilitychange untuk animasi .glb DIHAPUS pada redesain — model baru tanpa kendaraan dan tanpa animasi baked, gerak karakter dihitung aplikasi (lib/gerak) sehingga tidak ada aksi yang bisa hidup lagi sendiri saat tab kembali terlihat.',
   'A-02 (KEBERSIHAN): Komentar kepala server/index.js masih "Tahap 7 Fase 1-4", padahal sudah Fase 7.',
   'A-03 (INFO): test/test_fase6.mjs berisi kunci mock "sk-uji-rahasia-12345678" — palsu, hanya untuk uji, tidak pernah dipakai ke provider nyata. Bukan rahasia.',
   'A-04 (INFO): express.json() bawaan membatasi badan 100kb — berkas proyek .md yang sangat besar (>100kb) ditolak 413. Bukan keamanan, tapi batas perlu dilonggarkan.',

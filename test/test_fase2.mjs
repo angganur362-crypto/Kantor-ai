@@ -5,7 +5,7 @@ import path from 'path';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { ANGLE_KAMERA, langkahLerp, posisiTur, sudutKamera, sudutTur, tujuanTercapai } from '../client/src/lib/kamera.js';
-import { animasiUntukSakelar, cariKarakter, labelAwal, labelHover, labelKlik, labelLepas, labelTampil, objekUntukSakelar, rekamAwal, rekamBerhenti, rekamMulai } from '../client/src/lib/interaksi.js';
+import { animasiUntukSakelar, cariKarakter, labelAwal, labelHover, labelKlik, labelLepas, labelTampil, objekUntukSakelar, rekamAwal, rekamBerhenti, rekamMulai, SAKELAR_DEFAULT } from '../client/src/lib/interaksi.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,32 +23,35 @@ function tunggu(ms) { return new Promise((r) => setTimeout(r, ms)); }
 cek('Angle kamera ada 6', Object.keys(ANGLE_KAMERA).length === 6, Object.keys(ANGLE_KAMERA).join(','));
 // Koordinat kamera dalam three.js (Y-up), dikonversi dari Blender (Z-up):
 // Blender (x,y,z) -> three.js (x,z,-y). Kamera tidak boleh di bawah tanah.
-cek('Angle depan posisi (0,8,30)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, 8, 30]));
+// REDESAIN: gedung baru 24 lebar, default (0,14,30), depan (0,10,28).
+cek('Angle depan posisi (0,10,28)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, 10, 28]));
 cek('Angle atas posisi (0,50,4) — sedikit miring dari vertikal agar up tidak degenerat', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 50, 4]));
 cek('Angle pejalan tinggi mata 1.7 (sumbu Y)', sudutKamera('pejalan').posisi[1] === 1.7);
-cek('Reset = posisi default (0,14,36)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([0, 14, 36]));
+cek('Reset = posisi default (0,14,30)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([0, 14, 30]));
 cek('Sudut tidak dikenal -> null', sudutKamera('tidak-ada') === null);
-let pos = [0, 14, 36], tgt = [0, 4, 0];
+let pos = [0, 14, 30], tgt = [0, 2, 0];
 for (let i = 0; i < 80; i++) {
-  const h = langkahLerp(pos, tgt, [0, 8, 30], [0, 3.5, 0], 0.08);
+  const h = langkahLerp(pos, tgt, [0, 10, 28], [0, 2.5, 0], 0.08);
   pos = h.posisi; tgt = h.target;
 }
-cek('Transisi lerp mencapai tujuan tanpa loncat (80 langkah)', tujuanTercapai(pos, tgt, [0, 8, 30], [0, 3.5, 0]), `sisa ${pos.map((v) => v.toFixed(2))}`);
+cek('Transisi lerp mencapai tujuan tanpa loncat (80 langkah)', tujuanTercapai(pos, tgt, [0, 10, 28], [0, 2.5, 0]), `sisa ${pos.map((v) => v.toFixed(2))}`);
 cek('Lerp 1 langkah bergerak sebagian (tidak loncat)', (() => {
   const h = langkahLerp([0, 0, 0], [0, 0, 0], [10, 0, 0], [0, 0, 0], 0.08);
   return h.posisi[0] > 0 && h.posisi[0] < 10;
 })());
 cek('Tur 360: sudut bertambah 2π dalam 60 detik', Math.abs(sudutTur(60) - sudutTur(0) - Math.PI * 2) < 1e-9);
-cek('Tur 360: posisi di radius 35, tinggi 18 (bidang XZ, Y=tinggi)', (() => {
+cek('Tur 360: posisi di radius 35, tinggi 16 (bidang XZ, Y=tinggi)', (() => {
   const p = posisiTur(0);
-  return Math.abs(Math.hypot(p[0], p[2]) - 35) < 1e-9 && p[1] === 18;
+  return Math.abs(Math.hypot(p[0], p[2]) - 35) < 1e-9 && p[1] === 16;
 })());
 
-// 2. Sakelar (PRD 11.4)
-cek('Sakelar laluLintas memuat 4 kendaraan + jalur', objekUntukSakelar('laluLintas').includes('Mobil_1') && objekUntukSakelar('laluLintas').includes('Motor_2'));
-cek('Sakelar pejalan memuat Vina + Budi + jalur', objekUntukSakelar('pejalan').includes('Karakter_Vina') && objekUntukSakelar('pejalan').includes('Karakter_Budi'));
-cek('Animasi laluLintas 4 clip', animasiUntukSakelar('laluLintas').length === 4);
-cek('Animasi pejalan 2 clip', animasiUntukSakelar('pejalan').length === 2);
+// 2. Sakelar (PRD 11.4) — REDESAIN: sakelar Lalu Lintas dan Adegan Pejalan
+// DIHAPUS (model baru tanpa kendaraan dan tanpa animasi baked). Hanya Sorot Agen.
+cek('Sakelar laluLintas sudah dihapus (objek kosong)', objekUntukSakelar('laluLintas').length === 0);
+cek('Sakelar pejalan sudah dihapus (objek kosong)', objekUntukSakelar('pejalan').length === 0);
+cek('Animasi laluLintas sudah dihapus (clip kosong)', animasiUntukSakelar('laluLintas').length === 0);
+cek('Animasi pejalan sudah dihapus (clip kosong)', animasiUntukSakelar('pejalan').length === 0);
+cek('SAKELAR_DEFAULT hanya Sorot Agen', Object.keys(SAKELAR_DEFAULT).length === 1 && SAKELAR_DEFAULT.sorotAgen === true);
 
 // 3. Label agen (PRD 11.5)
 let st = labelAwal();
@@ -81,7 +84,8 @@ cek('Bundle build ada', jsFiles.length > 0);
 cek('Bundle memuat "Mulai Tur 360"', bundle.includes('Mulai Tur 360'));
 cek('Bundle memuat "Sorot Agen"', bundle.includes('Sorot Agen'));
 cek('Bundle memuat "Mata Pejalan"', bundle.includes('Mata Pejalan'));
-cek('Bundle memuat logika sakelar laluLintas', bundle.includes('laluLintas'));
+cek('Bundle TIDAK memuat tombol "Lalu Lintas"', !bundle.includes('Lalu Lintas'));
+cek('Bundle TIDAK memuat tombol "Adegan Pejalan"', !bundle.includes('Adegan Pejalan'));
 cek('Bundle memuat MediaRecorder (rekam)', bundle.includes('MediaRecorder'));
 
 // 6. Server Express (port uji 3102)

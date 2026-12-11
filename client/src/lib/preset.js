@@ -22,29 +22,38 @@ export const WARNA_LATAR = {
   malam: '#0a0f24'
 };
 
-// Lampu .glb yang menyala per preset (nama objek di kantor-ai.glb)
-export const LAMPU_PER_PRESET = {
-  siang: ['Matahari_Siang', 'Cahaya_Interior_L1', 'Cahaya_Interior_L2', 'Cahaya_Resepsionis'],
-  sore: ['Matahari_Sore', 'Cahaya_Interior_L1', 'Cahaya_Interior_L2', 'Cahaya_Resepsionis'],
-  malam: ['Bulan_Malam', 'Cahaya_Malam_L1', 'Cahaya_Malam_L2']
+// Cahaya matahari/bulan APLIKASI (directionalLight di Canvas).
+// REDESAIN (2026-12-11): .glb baru TIDAK punya lampu sama sekali (tidak ada
+// node light; entri "Sun" 2049 di ekstensi KHR_lights_punctual tidak terikat
+// ke node mana pun sehingga tidak menyala). Jadi matahari/bulan disediakan
+// aplikasi, dengan intensitas NORMAL three.js (~1, bukan lux Blender —
+// bukti v5.6: matahari 2049 -> 50 (40x) tetap putih menyala).
+export const CAHAYA_MATAHARI = {
+  siang: { intensitas: 1.0, warna: '#fff2d8', posisi: [20, 30, 15] },
+  sore: { intensitas: 0.8, warna: '#ffb37a', posisi: [-20, 25, 15] },
+  malam: { intensitas: 0.25, warna: '#8fb0ff', posisi: [-15, 30, -10] }
 };
 
-// Semua lampu preset (untuk dimatikan saat ganti preset)
-export const SEMUA_LAMPU = [
-  'Matahari_Siang', 'Matahari_Sore', 'Bulan_Malam',
-  'Cahaya_Interior_L1', 'Cahaya_Interior_L2', 'Cahaya_Resepsionis',
-  'Cahaya_Malam_L1', 'Cahaya_Malam_L2'
-];
+// Lampu interior malam (pointLight di Canvas, hanya menyala saat malam):
+// model terbuka tanpa atap, jadi siang/sore cukup matahari + hemisphere;
+// malam butuh cahaya hangat agar interior dan agen tetap terbaca.
+export const CAHAYA_MALAM_INTERIOR = {
+  intensitas: 1.0,
+  warna: '#ffd9a0',
+  posisiL1: [0, 3.2, 0],
+  posisiL2: [0, 7.2, 0]
+};
 
-// Warna 4 material Noise (rumput/plaza/trotoar/setapak) kini tersimpan langsung
-// sebagai baseColorFactor di kantor-ai.glb (diperbaiki di Blender), jadi tidak
-// lagi dikompensasi di aplikasi. Nilai di bawah ini sama dengan warna .glb,
-// dicatat sebagai acuan bila warna perlu diubah di Blender.
+// Warna material kunci .glb BARU (redesain) sebagai acuan — semuanya
+// tersimpan sebagai baseColorFactor di kantor-ai.glb, jadi tidak lagi
+// dikompensasi di aplikasi.
 export const WARNA_MATERIAL_GLB = {
-  Rumput_Taman: '#4d7c4a',
-  Plaza_Prosedural: '#b8b0a4',
-  Trotoar_Prosedural: '#9a9a9e',
-  Setapak_Taman: '#a68b6a'
+  Meja_Kayu_Muda: '#c8a06a',
+  Layar_Biru: '#2a6fd6',
+  Tanaman_Hijau: '#4d7c4a',
+  Biru_Sign: '#1a5fd0',
+  Lantai1_Krem: '#e8e0d0',
+  Lantai2_Kayu: '#d8c8a8'
 };
 
 // Cahaya ambien (hemisphere) per preset. .glb tidak menyimpan langit/World
