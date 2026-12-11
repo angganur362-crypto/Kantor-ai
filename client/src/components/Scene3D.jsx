@@ -16,7 +16,7 @@ export const KARAKTER_BERJALAN = ['Angga', 'Bagas', 'Citra', 'Dimas', 'Kirana', 
 function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded, agenNonaktif, tujuanGerak, onKeadaan, onTiba }) {
   // ?v=4 = cache-busting: paksa browser mengunduh .glb REDESAIN
   // (kantor 2 lantai terbuka), bukan memakai .glb lama yang tersimpan di cache.
-  const gltf = useGLTF('/kantor-ai.glb?v=5');
+  const gltf = useGLTF('/kantor-ai.glb?v=6');
   const gerakRef = useRef(null);
   const keadaanRef = useRef({});
 
@@ -127,10 +127,13 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
   // seperti lantai. Ganti ke meshBasicMaterial (tanpa cahaya — warna
   // tampil persis seperti yang ditulis) + DoubleSide. Warna dari .glb:
   // Meja_Kayu_Muda #C8A06A, Meja_Rapat_Kayu #8A6A4A, Tanaman_Hijau
-  // #4D7C4A, Pot_Tanaman #8A5A3A, Seragam_Navy #6C7CA0, Dasi_Merah
-  // #DA6C6C, Kulit_Sawo #CEAD95, Kulit_Putih #F6E7DA, Rambut_Pirang
-  // #EDDAAA. Rambut hitam & celana/sepatu hitam digelapkan ke #1A1A1A
-  // (nilai .glb #505050/#595961 terlalu abu-abu, harus tampak hitam).
+  // #4D7C4A, Pot_Tanaman #8A5A3A, Kulit_Sawo #CEAD95, Kulit_Putih
+  // #F6E7DA, Rambut_Pirang #EDDAAA. Rambut hitam & celana/sepatu hitam
+  // digelapkan ke #1A1A1A (nilai .glb #505050/#595961 terlalu abu-abu,
+  // harus tampak hitam). Karakter BARU (2026-12-11 23:13): Agen_Neon_Biru
+  // #2A6FD6 & Agen_Logo_Emas #D4A019 (neon biru + logo emas, harus tampil
+  // persis, bukan tercuci putih). Seragam_Navy/Dasi_Merah tidak lagi
+  // dipakai karakter baru (dihapus dari .glb).
   useEffect(() => {
     if (!gltf?.scene) return;
     const WARNA_BASIC = {
@@ -138,13 +141,13 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
       Meja_Rapat_Kayu: '#8A6A4A',
       Tanaman_Hijau: '#4D7C4A',
       Pot_Tanaman: '#8A5A3A',
-      Seragam_Navy: '#6C7CA0',
-      Dasi_Merah: '#DA6C6C',
       Kulit_Sawo: '#CEAD95',
       Kulit_Putih: '#F6E7DA',
       Rambut_Hitam: '#1A1A1A',
       Rambut_Pirang: '#EDDAAA',
-      Celana_Sepatu_Hitam: '#1A1A1A'
+      Celana_Sepatu_Hitam: '#1A1A1A',
+      Agen_Neon_Biru: '#2A6FD6',
+      Agen_Logo_Emas: '#D4A019'
     };
     gltf.scene.traverse((obj) => {
       if (!obj.isMesh) return;
