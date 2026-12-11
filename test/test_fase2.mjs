@@ -26,9 +26,9 @@ cek('Angle kamera ada 6', Object.keys(ANGLE_KAMERA).length === 6, Object.keys(AN
 cek('Angle depan posisi (0,8,30)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, 8, 30]));
 cek('Angle atas posisi (0,45,10) — sedikit miring dari vertikal agar up tidak degenerat', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 45, 10]));
 cek('Angle pejalan tinggi mata 1.7 (sumbu Y)', sudutKamera('pejalan').posisi[1] === 1.7);
-cek('Reset = posisi default (28,18,36)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([28, 18, 36]));
+cek('Reset = posisi default (0,14,36)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([0, 14, 36]));
 cek('Sudut tidak dikenal -> null', sudutKamera('tidak-ada') === null);
-let pos = [28, 18, 36], tgt = [0, 3, 5];
+let pos = [0, 14, 36], tgt = [0, 4, 0];
 for (let i = 0; i < 80; i++) {
   const h = langkahLerp(pos, tgt, [0, 8, 30], [0, 3.5, 0], 0.08);
   pos = h.posisi; tgt = h.target;

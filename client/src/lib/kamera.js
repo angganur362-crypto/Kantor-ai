@@ -7,8 +7,8 @@
 // Inilah akar masalah tampilan hitam/putih sebelumnya: nilai Blender dipakai
 // mentah di three.js sehingga kamera berada di bawah tanah (Y negatif) dan
 // gedung tidak pernah masuk bingkai. Jangan kembalikan ke nilai Blender.
-export const POSISI_DEFAULT = [28, 18, 36];
-export const TARGET_DEFAULT = [0, 3, 5];
+export const POSISI_DEFAULT = [0, 14, 36];
+export const TARGET_DEFAULT = [0, 4, 0];
 
 export const ANGLE_KAMERA = {
   depan: { label: 'Depan', posisi: [0, 8, 30], target: [0, 3.5, 0] },

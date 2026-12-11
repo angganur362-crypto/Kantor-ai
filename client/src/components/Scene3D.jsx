@@ -140,9 +140,9 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
   // cahaya oleh dinding (tanpa shadow map), sehingga lampu interior
   // menerobos dinding dan membakar tanah/gedung di luar menjadi putih.
   const INTENSITAS_LAMPU = {
-    Matahari_Siang: 200,
-    Matahari_Sore: 150,
-    Bulan_Malam: 85,
+    Matahari_Siang: 50,
+    Matahari_Sore: 40,
+    Bulan_Malam: 30,
     Cahaya_Interior_L1: 150,
     Cahaya_Interior_L2: 150,
     Cahaya_Resepsionis: 80,
@@ -344,14 +344,14 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
   return (
     <Canvas
       dpr={[1, 2]}
-      camera={{ position: [28, 18, 36], fov: 45, near: 0.1, far: 500 }}
+      camera={{ position: [0, 14, 36], fov: 45, near: 0.1, far: 500 }}
       style={{ touchAction: 'none' }}
       onCreated={({ gl, camera }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        // Eksposur 0.6: seimbang dengan matahari yang diturunkan dan
-        // cahaya isi yang dinaikkan — hijau tanah & krem plaza terbaca,
-        // gedung tidak putih menyala, sisi gelap tidak hitam pekat.
-        gl.toneMappingExposure = 0.6;
+        // Eksposur 0.7: seimbang dengan cahaya isi dominan — hijau tanah
+        // & plaza taupe terbaca, gedung tidak putih menyala, sisi gelap
+        // tidak hitam pekat.
+        gl.toneMappingExposure = 0.7;
         // Kamera awal tegak (up = +Y) dan mengarah ke pusat gedung, agar
         // horizon tidak miring dan gedung tidak tampak miring.
         camera.up.set(0, 1, 0);
@@ -362,7 +362,7 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       {/* Cahaya ambien: angkat bayangan agar warna material terlihat (lihat lib/preset).
           Intensitas dijaga rendah (0.25) agar warna tidak tercuci jadi putih —
           hijau tanah dan krem plaza harus tetap terbaca. */}
-      <ambientLight intensity={0.3} />
+      <ambientLight intensity={0.4} />
       <hemisphereLight skyColor={ambien.langit} groundColor={ambien.tanah} intensity={ambien.intensitas} />
       <Suspense fallback={null}>
         <Model

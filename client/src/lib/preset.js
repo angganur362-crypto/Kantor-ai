@@ -51,7 +51,7 @@ export const WARNA_MATERIAL_GLB = {
 // Blender, jadi tanpa ini sisi yang membelakangi matahari hitam pekat dan
 // warna tidak terlihat. Langit/ tanah mengikuti preset yang sama.
 export const CAHAYA_AMBIEN = {
-  siang: { langit: '#bfd4e6', tanah: '#8a7f70', intensitas: 0.5 },
-  sore: { langit: '#e8c9a0', tanah: '#7a6f60', intensitas: 0.45 },
-  malam: { langit: '#1a2340', tanah: '#2a2a30', intensitas: 0.3 }
+  siang: { langit: '#bfd4e6', tanah: '#8a7f70', intensitas: 0.7 },
+  sore: { langit: '#e8c9a0', tanah: '#7a6f60', intensitas: 0.65 },
+  malam: { langit: '#1a2340', tanah: '#2a2a30', intensitas: 0.4 }
 };
