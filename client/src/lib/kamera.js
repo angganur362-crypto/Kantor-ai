@@ -11,22 +11,19 @@
 // REDESAIN (2026-12-11): gedung baru 24 lebar (X -12..+12) x 16 dalam
 // (Y -8..+8), 2 lantai terbuka tanpa atap, tinggi dinding ~5,8.
 // Default = isometrik dari BARAT DAYA (depan-kiri), seperti gambar
-// referensi. Pelajaran ?v=45: kamera Y=6 masih dollhouse & alas
-// mepet bawah (0-5px); tur melompat ke orbit TINGGI (pusat 2.5 &
-// tinggi 8) sehingga bawah terpotong & sudut dollhouse; Atas 23
-// terpotong atas-bawah. Perbaikan: default lebih FRONTAL (X -11->-7)
-// & target dinaikkan (1.5->2) agar alas ada jarak; tur disamakan
-// dengan tampilan awal (pusat 1.5, tinggi 6, tanpa lompatan);
-// Atas dinaikkan ke 25 agar denah muat vertikal.
-export const POSISI_DEFAULT = [-7, 6, 19];
-export const TARGET_DEFAULT = [0, 2, 0];
+// referensi. Pelajaran ?v=46: kamera RENDAH (Y=6) membuat alas
+// menyentuh tepi bawah kanvas di semua tampilan; kamera TINGGI
+// (Y=9, v42) tidak punya masalah itu. Perbaikan: kamera DINAIKKAN
+// lagi (Y 6->9) & target 2->2.5 agar alas ada jarak ke bawah;
+// jarak ~22 (tengah). Tur disamakan (pusat 1.5->2, tinggi 6->8).
+export const POSISI_DEFAULT = [-8, 9, 20];
+export const TARGET_DEFAULT = [0, 2.5, 0];
 
 // Pusat orbit tur 360 (tengah gedung secara vertikal) + radius/tinggi orbit.
-// Disamakan dengan tampilan awal (pusat 1.5, tinggi 6) agar tur TIDAK
-// melompat ke orbit tinggi & alas tidak terpotong selama putaran.
-export const TUR_PUSAT = [0, 1.5, 0];
-export const TUR_RADIUS = 19;
-export const TUR_TINGGI = 6;
+// Dinaikkan mengikuti tampilan awal agar alas tidak menyentuh bawah.
+export const TUR_PUSAT = [0, 2, 0];
+export const TUR_RADIUS = 20;
+export const TUR_TINGGI = 8;
 
 export const ANGLE_KAMERA = {
   depan: { label: 'Depan', posisi: [0, 4, 18], target: [0, 2, 0] },
