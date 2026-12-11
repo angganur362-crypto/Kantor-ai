@@ -131,13 +131,17 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
   // Intensitas matahari .glb diturunkan ke nilai absolut (idempotent) agar
   // tidak overexposed: ekspor Blender memberi 2049 lux untuk Matahari_Siang
   // yang dalam three.js membuat dinding/tanah putih menyala tanpa detail.
+  // Matahari dibuat LEBIH RENDAH lagi (200) dan cahaya isi (hemisphere/
+  // ambient) DINAIKKAN: matahari yang terlalu dominan membuat bidang yang
+  // menghadap matahari putih menyala sementara sisi yang membelakangi
+  // jadi hitam pekat (kontras ekstrem). Keseimbangan baru: matahari
+  // sebagai aksen, cahaya isi sebagai penerang utama.
   // Lampu titik interior dibuat SANGAT rendah: three.js tidak menghalangi
   // cahaya oleh dinding (tanpa shadow map), sehingga lampu interior
-  // menerobos dinding dan membakar tanah/gedung di luar menjadi putih —
-  // inilah yang membuat tanah tetap putih walau matahari sudah diturunkan.
+  // menerobos dinding dan membakar tanah/gedung di luar menjadi putih.
   const INTENSITAS_LAMPU = {
-    Matahari_Siang: 500,
-    Matahari_Sore: 350,
+    Matahari_Siang: 200,
+    Matahari_Sore: 150,
     Bulan_Malam: 85,
     Cahaya_Interior_L1: 150,
     Cahaya_Interior_L2: 150,
@@ -344,10 +348,10 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       style={{ touchAction: 'none' }}
       onCreated={({ gl, camera }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        // Turunkan eksposur agar tidak overexposed (gedung/tanah putih
-        // menyala, warna tercuci). 0.5 membuat hijau tanah & krem plaza
-        // tetap terbaca dan kontras seperti nyata.
-        gl.toneMappingExposure = 0.5;
+        // Eksposur 0.6: seimbang dengan matahari yang diturunkan dan
+        // cahaya isi yang dinaikkan — hijau tanah & krem plaza terbaca,
+        // gedung tidak putih menyala, sisi gelap tidak hitam pekat.
+        gl.toneMappingExposure = 0.6;
         // Kamera awal tegak (up = +Y) dan mengarah ke pusat gedung, agar
         // horizon tidak miring dan gedung tidak tampak miring.
         camera.up.set(0, 1, 0);
@@ -358,7 +362,7 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       {/* Cahaya ambien: angkat bayangan agar warna material terlihat (lihat lib/preset).
           Intensitas dijaga rendah (0.25) agar warna tidak tercuci jadi putih —
           hijau tanah dan krem plaza harus tetap terbaca. */}
-      <ambientLight intensity={0.15} />
+      <ambientLight intensity={0.3} />
       <hemisphereLight skyColor={ambien.langit} groundColor={ambien.tanah} intensity={ambien.intensitas} />
       <Suspense fallback={null}>
         <Model
