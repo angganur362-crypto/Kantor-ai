@@ -127,27 +127,23 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     });
   }, [actions]);
 
-  // Preset cahaya: lampu .glb + warna latar.
-  // Intensitas matahari .glb diturunkan ke nilai absolut (idempotent) agar
-  // tidak overexposed: ekspor Blender memberi 2049 lux untuk Matahari_Siang
-  // yang dalam three.js membuat dinding/tanah putih menyala tanpa detail.
-  // Matahari dibuat LEBIH RENDAH lagi (200) dan cahaya isi (hemisphere/
-  // ambient) DINAIKKAN: matahari yang terlalu dominan membuat bidang yang
-  // menghadap matahari putih menyala sementara sisi yang membelakangi
-  // jadi hitam pekat (kontras ekstrem). Keseimbangan baru: matahari
-  // sebagai aksen, cahaya isi sebagai penerang utama.
-  // Lampu titik interior dibuat SANGAT rendah: three.js tidak menghalangi
-  // cahaya oleh dinding (tanpa shadow map), sehingga lampu interior
-  // menerobos dinding dan membakar tanah/gedung di luar menjadi putih.
+  // Intensitas lampu .glb — NILAI NORMAL three.js (~1), BUKAN lux Blender.
+  // Bukti: matahari diturunkan 2049->50 (40x) tapi scene tetap putih
+  // menyala & kontras ekstrem (sisi hitam vs putih). Artinya skala
+  // intensitas yang dipakai renderer mendekati mode lama (pengali ~1),
+  // bukan lux fisik — nilai 50 pun masih 50x terlalu terang. Maka semua
+  // lampu diatur ke nilai normal ~1 agar warna material tampil apa adanya.
+  // Lampu titik interior tetap rendah karena three.js tidak menghalangi
+  // cahaya oleh dinding (tanpa shadow map).
   const INTENSITAS_LAMPU = {
-    Matahari_Siang: 50,
-    Matahari_Sore: 40,
-    Bulan_Malam: 30,
-    Cahaya_Interior_L1: 150,
-    Cahaya_Interior_L2: 150,
-    Cahaya_Resepsionis: 80,
-    Cahaya_Malam_L1: 200,
-    Cahaya_Malam_L2: 200
+    Matahari_Siang: 1.0,
+    Matahari_Sore: 0.8,
+    Bulan_Malam: 0.3,
+    Cahaya_Interior_L1: 1.0,
+    Cahaya_Interior_L2: 1.0,
+    Cahaya_Resepsionis: 0.5,
+    Cahaya_Malam_L1: 1.5,
+    Cahaya_Malam_L2: 1.5
   };
   useEffect(() => {
     if (!gltf?.scene) return;
@@ -300,10 +296,12 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
       }
       const berjalan = Math.max(0, state.clock.elapsedTime - t.mulai);
       const sudut = t.sudutAwal + (berjalan * Math.PI * 2) / 60;
-      // Haluskan radius/tinggi menuju orbit framing yang baik (42/10)
-      // agar gedung tetap utuh dan atap tidak memenuhi layar.
-      t.radius += (42 - t.radius) * 0.05;
-      t.tinggi += (10 - t.tinggi) * 0.05;
+      // Haluskan radius/tinggi menuju orbit framing yang baik (50/14):
+      // radius lebih besar agar kamera tidak melewati / terhalang bangunan
+      // latar (yang berada ~30-35 dari pusat), tinggi 14 agar fasad gedung
+      // tetap terbaca dan atap tidak memenuhi layar.
+      t.radius += (50 - t.radius) * 0.05;
+      t.tinggi += (14 - t.tinggi) * 0.05;
       const x = TARGET_DEFAULT[0] + Math.cos(sudut) * t.radius;
       const z = TARGET_DEFAULT[2] + Math.sin(sudut) * t.radius;
       camera.position.set(x, t.tinggi, z);
@@ -355,10 +353,10 @@ export default function Scene3D({ preset, sakelar, labelState, onPilihAgen, onHo
       style={{ touchAction: 'none' }}
       onCreated={({ gl, camera }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        // Eksposur 0.45: total cahaya diturunkan agar warna material
-        // (hijau tanah, taupe plaza, abu atap) tampil jenuh seperti nyata,
-        // bukan pucat-putih tercuci.
-        gl.toneMappingExposure = 0.45;
+        // Eksposur kembali 1.0: lampu kini bernilai normal (~1) sehingga
+        // eksposur tidak perlu diturunkan lagi; warna material tampil
+        // jenuh seperti nyata.
+        gl.toneMappingExposure = 1.0;
         // Kamera awal tegak (up = +Y) dan mengarah ke pusat gedung, agar
         // horizon tidak miring dan gedung tidak tampak miring.
         camera.up.set(0, 1, 0);
