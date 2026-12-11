@@ -25,11 +25,11 @@ cek('Angle kamera ada 6', Object.keys(ANGLE_KAMERA).length === 6, Object.keys(AN
 // Blender (x,y,z) -> three.js (x,z,-y). Kamera tidak boleh di bawah tanah.
 // REDESAIN: gedung baru 24 lebar, default (0,14,30), depan (0,10,28).
 cek('Angle depan posisi (0,8,22)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, 8, 22]));
-cek('Angle atas posisi (0,30,3) — sedikit miring dari vertikal agar up tidak degenerat', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 30, 3]));
+cek('Angle atas posisi (0,24,2) — sedikit miring dari vertikal agar up tidak degenerat', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 24, 2]));
 cek('Angle pejalan tinggi mata 1.7 (sumbu Y)', sudutKamera('pejalan').posisi[1] === 1.7);
-cek('Reset = posisi default (0,12,22)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([0, 12, 22]));
+cek('Reset = posisi default (-12,9,19)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([-12, 9, 19]));
 cek('Sudut tidak dikenal -> null', sudutKamera('tidak-ada') === null);
-let pos = [0, 12, 22], tgt = [0, 2, 0];
+let pos = [-12, 9, 19], tgt = [0, 2.5, 0];
 for (let i = 0; i < 80; i++) {
   const h = langkahLerp(pos, tgt, [0, 8, 22], [0, 2.5, 0], 0.08);
   pos = h.posisi; tgt = h.target;
@@ -40,9 +40,9 @@ cek('Lerp 1 langkah bergerak sebagian (tidak loncat)', (() => {
   return h.posisi[0] > 0 && h.posisi[0] < 10;
 })());
 cek('Tur 360: sudut bertambah 2π dalam 60 detik', Math.abs(sudutTur(60) - sudutTur(0) - Math.PI * 2) < 1e-9);
-cek('Tur 360: posisi di radius 28, tinggi 14 (bidang XZ, Y=tinggi)', (() => {
+cek('Tur 360: posisi di radius 24, tinggi 12 (bidang XZ, Y=tinggi)', (() => {
   const p = posisiTur(0);
-  return Math.abs(Math.hypot(p[0], p[2]) - 28) < 1e-9 && p[1] === 14;
+  return Math.abs(Math.hypot(p[0], p[2]) - 24) < 1e-9 && p[1] === 12;
 })());
 
 // 2. Sakelar (PRD 11.4) — REDESAIN: sakelar Lalu Lintas dan Adegan Pejalan

@@ -211,12 +211,20 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
   }, [goal, goalKey, camera, controls]);
 
   // Tur manual dinyalakan/dimatikan: OrbitControls dinonaktifkan selama tur
-  // agar tidak melawan orbit manual.
+  // agar tidak melawan orbit manual. Saat tur berhenti, sinkronkan sekali
+  // OrbitControls ke posisi kamera saat ini agar drag berikutnya tidak
+  // melompat (selama tur controls.update() sengaja tidak dipanggil).
   useEffect(() => {
     if (!controls) return;
     controls.enabled = !turAktif;
-    if (!turAktif) turRef.current.sudutAwal = null;
-  }, [turAktif, controls]);
+    if (!turAktif) {
+      turRef.current.sudutAwal = null;
+      controls.target.set(...TUR_PUSAT);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(...TUR_PUSAT);
+      controls.update();
+    }
+  }, [turAktif, controls, camera]);
 
   useFrame((state) => {
     if (!controls) return;
@@ -245,9 +253,12 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
       controls.target.set(...TUR_PUSAT);
       camera.up.set(0, 1, 0);
       camera.lookAt(...TUR_PUSAT);
-      // Sinkronkan OrbitControls ke posisi manual agar tidak menarik
-      // kamera kembali (fight) pada frame berikutnya.
-      controls.update();
+      // JANGAN panggil controls.update() selama tur: OrbitControls
+      // (damping aktif) menghitung ulang posisi dari keadaan internalnya
+      // dan menarik kamera — inilah yang membuat elevasi merayap naik
+      // selama putaran meski radius/tinggi sudah tetap. Kontrol sudah
+      // dinonaktifkan selama tur, jadi tidak ada yang melawan posisi
+      // manual; sinkronisasi dilakukan sekali saat tur berhenti.
       return;
     }
     const g = goalRef.current;
