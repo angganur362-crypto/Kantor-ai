@@ -24,25 +24,25 @@ cek('Angle kamera ada 6', Object.keys(ANGLE_KAMERA).length === 6, Object.keys(AN
 // Koordinat kamera dalam three.js (Y-up), dikonversi dari Blender (Z-up):
 // Blender (x,y,z) -> three.js (x,z,-y). Kamera tidak boleh di bawah tanah.
 // REDESAIN: gedung baru 24 lebar, default (0,14,30), depan (0,10,28).
-cek('Angle depan posisi (0,5,14)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, 5, 14]));
-cek('Angle atas posisi (0,24,2) — sedikit miring dari vertikal agar up tidak degenerat', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 24, 2]));
+cek('Angle depan posisi (0,6,18)', JSON.stringify(sudutKamera('depan').posisi) === JSON.stringify([0, 6, 18]));
+cek('Angle atas posisi (0,20,2) — sedikit miring dari vertikal agar up tidak degenerat', JSON.stringify(sudutKamera('atas').posisi) === JSON.stringify([0, 20, 2]));
 cek('Angle pejalan tinggi mata 1.7 (sumbu Y)', sudutKamera('pejalan').posisi[1] === 1.7);
-cek('Reset = posisi default (-7,6,12)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([-7, 6, 12]));
+cek('Reset = posisi default (-10,8,16)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([-10, 8, 16]));
 cek('Sudut tidak dikenal -> null', sudutKamera('tidak-ada') === null);
-let pos = [-7, 6, 12], tgt = [0, 2.5, 0];
+let pos = [-10, 8, 16], tgt = [0, 2.5, 0];
 for (let i = 0; i < 80; i++) {
-  const h = langkahLerp(pos, tgt, [0, 5, 14], [0, 2.5, 0], 0.08);
+  const h = langkahLerp(pos, tgt, [0, 6, 18], [0, 2.5, 0], 0.08);
   pos = h.posisi; tgt = h.target;
 }
-cek('Transisi lerp mencapai tujuan tanpa loncat (80 langkah)', tujuanTercapai(pos, tgt, [0, 5, 14], [0, 2.5, 0]), `sisa ${pos.map((v) => v.toFixed(2))}`);
+cek('Transisi lerp mencapai tujuan tanpa loncat (80 langkah)', tujuanTercapai(pos, tgt, [0, 6, 18], [0, 2.5, 0]), `sisa ${pos.map((v) => v.toFixed(2))}`);
 cek('Lerp 1 langkah bergerak sebagian (tidak loncat)', (() => {
   const h = langkahLerp([0, 0, 0], [0, 0, 0], [10, 0, 0], [0, 0, 0], 0.08);
   return h.posisi[0] > 0 && h.posisi[0] < 10;
 })());
 cek('Tur 360: sudut bertambah 2π dalam 60 detik', Math.abs(sudutTur(60) - sudutTur(0) - Math.PI * 2) < 1e-9);
-cek('Tur 360: posisi di radius 14, tinggi 9 (bidang XZ, Y=tinggi)', (() => {
+cek('Tur 360: posisi di radius 19, tinggi 10 (bidang XZ, Y=tinggi)', (() => {
   const p = posisiTur(0);
-  return Math.abs(Math.hypot(p[0], p[2]) - 14) < 1e-9 && p[1] === 9;
+  return Math.abs(Math.hypot(p[0], p[2]) - 19) < 1e-9 && p[1] === 10;
 })());
 
 // 2. Sakelar (PRD 11.4) — REDESAIN: sakelar Lalu Lintas dan Adegan Pejalan

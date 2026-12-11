@@ -11,27 +11,26 @@
 // REDESAIN (2026-12-11): gedung baru 24 lebar (X -12..+12) x 16 dalam
 // (Y -8..+8), 2 lantai terbuka tanpa atap, tinggi dinding ~5,8.
 // Default = isometrik dari BARAT DAYA (depan-kiri), seperti gambar
-// referensi: dari sudut ini dinding barat (papan AI AGENT CENTER) terbaca
-// dan lantai 1 terlihat masuk lewat depan. Kamera SANGAT dekat (jarak
-// ~14) agar gedung mengisi bingkai — verifikasi ?v=42: gedung hanya
-// ~36% lebar layar di jarak ~23. Dari Atas tetap 24 (sudah terbaca).
-export const POSISI_DEFAULT = [-7, 6, 12];
+// referensi. Jarak DISESUAIKAN ke tengah (~20): di jarak 23 gedung
+// hanya 36% layar, di jarak 14 gedung meluber terpotong (>100%).
+// Dari Atas diturunkan ke 20 agar denah lebih besar (di 24 hanya 34%).
+export const POSISI_DEFAULT = [-10, 8, 16];
 export const TARGET_DEFAULT = [0, 2.5, 0];
 
 // Pusat orbit tur 360 (tengah gedung secara vertikal) + radius/tinggi orbit.
-// Radius/tinggi disamakan dengan jarak default (~14) agar tidak ada
-// lompatan mengecil saat tur mulai.
+// Radius/tinggi disamakan dengan jarak default (~20) agar tidak ada
+// lompatan mengecil/membesar saat tur mulai.
 export const TUR_PUSAT = [0, 3, 0];
-export const TUR_RADIUS = 14;
-export const TUR_TINGGI = 9;
+export const TUR_RADIUS = 19;
+export const TUR_TINGGI = 10;
 
 export const ANGLE_KAMERA = {
-  depan: { label: 'Depan', posisi: [0, 5, 14], target: [0, 2.5, 0] },
-  atas: { label: 'Dari Atas', posisi: [0, 24, 2], target: [0, 0, 0] },
-  kanan: { label: 'Samping Kanan', posisi: [20, 7, 0], target: [0, 3, 0] },
-  kiri: { label: 'Samping Kiri', posisi: [-20, 7, 0], target: [0, 3, 0] },
-  belakang: { label: 'Belakang', posisi: [0, 7, -20], target: [0, 3, 0] },
-  pejalan: { label: 'Mata Pejalan', posisi: [0, 1.7, 14], target: [0, 2, 0] }
+  depan: { label: 'Depan', posisi: [0, 6, 18], target: [0, 2.5, 0] },
+  atas: { label: 'Dari Atas', posisi: [0, 20, 2], target: [0, 0, 0] },
+  kanan: { label: 'Samping Kanan', posisi: [22, 8, 0], target: [0, 3, 0] },
+  kiri: { label: 'Samping Kiri', posisi: [-22, 8, 0], target: [0, 3, 0] },
+  belakang: { label: 'Belakang', posisi: [0, 8, -22], target: [0, 3, 0] },
+  pejalan: { label: 'Mata Pejalan', posisi: [0, 1.7, 15], target: [0, 2, 0] }
 };
 
 export function sudutKamera(nama) {
