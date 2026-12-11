@@ -230,14 +230,15 @@ function PengendaliKamera({ goal, goalKey, turAktif, onTurBerhenti }) {
         const dz = camera.position.z - TUR_PUSAT[2];
         t.sudutAwal = Math.atan2(dz, dx);
         t.mulai = state.clock.elapsedTime;
-        t.radius = Math.max(10, Math.hypot(dx, dz));
-        t.tinggi = camera.position.y;
+        // Orbit TETAP (radius + tinggi langsung ke nilai tur): elevasi
+        // konstan selama putaran, rotasi horizontal murni. Sebelumnya
+        // radius/tinggi dihaluskan dari posisi kamera saat ini, sehingga
+        // elevasi ikut berubah selama tur (terlihat miring/diagonal).
+        t.radius = TUR_RADIUS;
+        t.tinggi = TUR_TINGGI;
       }
       const berjalan = Math.max(0, state.clock.elapsedTime - t.mulai);
       const sudut = t.sudutAwal + (berjalan * Math.PI * 2) / 60;
-      // Haluskan radius/tinggi menuju orbit framing yang baik (35/16).
-      t.radius += (TUR_RADIUS - t.radius) * 0.05;
-      t.tinggi += (TUR_TINGGI - t.tinggi) * 0.05;
       const x = TUR_PUSAT[0] + Math.cos(sudut) * t.radius;
       const z = TUR_PUSAT[2] + Math.sin(sudut) * t.radius;
       camera.position.set(x, t.tinggi, z);

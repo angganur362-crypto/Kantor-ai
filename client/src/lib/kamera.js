@@ -10,23 +10,25 @@
 //
 // REDESAIN (2026-12-11): gedung baru 24 lebar (X -12..+12) x 16 dalam
 // (Y -8..+8), 2 lantai terbuka tanpa atap, tinggi dinding ~5,8. Kamera
-// disesuaikan: default lebih dekat (30, bukan 36) karena gedung lebih lebar;
-// target Y=2 (tengah gedung); tur radius 35 / tinggi 16 / pusat [0,3,0].
-export const POSISI_DEFAULT = [0, 14, 30];
+// disesuaikan: default lebih dekat (22, bukan 30) agar gedung mengisi
+// bingkai (verifikasi ?v=4: gedung hanya 28% lebar layar); target Y=2
+// (tengah gedung); tur radius 28 / tinggi 14 / pusat [0,3,0]; Dari Atas
+// diturunkan ke 30 agar denah terbaca (di 50 denah hanya 13% layar).
+export const POSISI_DEFAULT = [0, 12, 22];
 export const TARGET_DEFAULT = [0, 2, 0];
 
 // Pusat orbit tur 360 (tengah gedung secara vertikal) + radius/tinggi orbit.
 export const TUR_PUSAT = [0, 3, 0];
-export const TUR_RADIUS = 35;
-export const TUR_TINGGI = 16;
+export const TUR_RADIUS = 28;
+export const TUR_TINGGI = 14;
 
 export const ANGLE_KAMERA = {
-  depan: { label: 'Depan', posisi: [0, 10, 28], target: [0, 2.5, 0] },
-  atas: { label: 'Dari Atas', posisi: [0, 50, 4], target: [0, 0, 0] },
-  kanan: { label: 'Samping Kanan', posisi: [32, 10, 0], target: [0, 3, 0] },
-  kiri: { label: 'Samping Kiri', posisi: [-32, 10, 0], target: [0, 3, 0] },
-  belakang: { label: 'Belakang', posisi: [0, 10, -32], target: [0, 3, 0] },
-  pejalan: { label: 'Mata Pejalan', posisi: [0, 1.7, 18], target: [0, 2, 0] }
+  depan: { label: 'Depan', posisi: [0, 8, 22], target: [0, 2.5, 0] },
+  atas: { label: 'Dari Atas', posisi: [0, 30, 3], target: [0, 0, 0] },
+  kanan: { label: 'Samping Kanan', posisi: [26, 9, 0], target: [0, 3, 0] },
+  kiri: { label: 'Samping Kiri', posisi: [-26, 9, 0], target: [0, 3, 0] },
+  belakang: { label: 'Belakang', posisi: [0, 9, -26], target: [0, 3, 0] },
+  pejalan: { label: 'Mata Pejalan', posisi: [0, 1.7, 16], target: [0, 2, 0] }
 };
 
 export function sudutKamera(nama) {
