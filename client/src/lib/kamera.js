@@ -12,26 +12,26 @@
 // (Y -8..+8), 2 lantai terbuka tanpa atap, tinggi dinding ~5,8.
 // Default = isometrik dari BARAT DAYA (depan-kiri), seperti gambar
 // referensi: dari sudut ini dinding barat (papan AI AGENT CENTER) terbaca
-// dan lantai 1 terlihat masuk lewat depan. Kamera lebih dekat & lebih
-// rendah agar gedung mengisi bingkai dan lantai 1 tidak tertutup pelat L2.
-// Dari Atas diturunkan ke 24 agar denah terbaca (di 30 masih 24% layar).
-export const POSISI_DEFAULT = [-12, 9, 19];
+// dan lantai 1 terlihat masuk lewat depan. Kamera SANGAT dekat (jarak
+// ~14) agar gedung mengisi bingkai — verifikasi ?v=42: gedung hanya
+// ~36% lebar layar di jarak ~23. Dari Atas tetap 24 (sudah terbaca).
+export const POSISI_DEFAULT = [-7, 6, 12];
 export const TARGET_DEFAULT = [0, 2.5, 0];
 
 // Pusat orbit tur 360 (tengah gedung secara vertikal) + radius/tinggi orbit.
-// Radius/tinggi disamakan dengan jarak default (~24) agar tidak ada
+// Radius/tinggi disamakan dengan jarak default (~14) agar tidak ada
 // lompatan mengecil saat tur mulai.
 export const TUR_PUSAT = [0, 3, 0];
-export const TUR_RADIUS = 24;
-export const TUR_TINGGI = 12;
+export const TUR_RADIUS = 14;
+export const TUR_TINGGI = 9;
 
 export const ANGLE_KAMERA = {
-  depan: { label: 'Depan', posisi: [0, 8, 22], target: [0, 2.5, 0] },
+  depan: { label: 'Depan', posisi: [0, 5, 14], target: [0, 2.5, 0] },
   atas: { label: 'Dari Atas', posisi: [0, 24, 2], target: [0, 0, 0] },
-  kanan: { label: 'Samping Kanan', posisi: [26, 9, 0], target: [0, 3, 0] },
-  kiri: { label: 'Samping Kiri', posisi: [-26, 9, 0], target: [0, 3, 0] },
-  belakang: { label: 'Belakang', posisi: [0, 9, -26], target: [0, 3, 0] },
-  pejalan: { label: 'Mata Pejalan', posisi: [0, 1.7, 16], target: [0, 2, 0] }
+  kanan: { label: 'Samping Kanan', posisi: [20, 7, 0], target: [0, 3, 0] },
+  kiri: { label: 'Samping Kiri', posisi: [-20, 7, 0], target: [0, 3, 0] },
+  belakang: { label: 'Belakang', posisi: [0, 7, -20], target: [0, 3, 0] },
+  pejalan: { label: 'Mata Pejalan', posisi: [0, 1.7, 14], target: [0, 2, 0] }
 };
 
 export function sudutKamera(nama) {
