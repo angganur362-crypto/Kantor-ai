@@ -159,16 +159,20 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
         onPointerOut={() => onHoverAgen(null)}
       />
       {/* Bidang TANAH & LANTAI aplikasi (pengganti mesh .glb yang disembunyikan
-          di atas): tanah coklat #6B4226 (28x20, di Y 0.02, Z 1 — sama seperti
-          Tanah_Depan) & lantai krem kayu hangat #A67C52 (24x16, di Y 0.31 —
-          sedikit di atas atas pelat L1 Y 0.3). Keduanya doff. */}
-      <mesh position={[0, 0.02, 1]} rotation={[-Math.PI / 2, 0, 0]}>
+          di atas): DIAGNOSIS WARNA MENCOLOK (2026-12-11 18:51) — bidang
+          coklat/krem TIDAK TAMPIL di ?v=54 & ?v=55 meski kode live. Tes ini
+          membuktikan apakah bidangnya ter-render: tanah MAGENTA #FF00FF
+          (28x20, Y 0.05, Z 1) & lantai CYAN #00FFFF (24x16, Y 0.35).
+          Jika tampil magenta/cyan = bidang ter-render (masalah warna/
+          cahaya). Jika tetap putih = bidang TIDAK ter-render / tertutup
+          mesh asli. Kembalikan ke coklat/krem setelah diagnosis. */}
+      <mesh position={[0, 0.05, 1]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[28, 20]} />
-        <meshStandardMaterial color="#6B4226" roughness={1} metalness={0} />
+        <meshStandardMaterial color="#FF00FF" roughness={1} metalness={0} />
       </mesh>
-      <mesh position={[0, 0.31, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, 0.35, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[24, 16]} />
-        <meshStandardMaterial color="#A67C52" roughness={1} metalness={0} />
+        <meshStandardMaterial color="#00FFFF" roughness={1} metalness={0} />
       </mesh>
       {/* Cincin sorot agen di tiap slot aktif.
           slots.json memakai koordinat Blender (Z-up); konversi ke three.js
