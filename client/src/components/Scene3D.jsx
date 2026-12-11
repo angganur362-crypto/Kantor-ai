@@ -34,7 +34,13 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     { bagian: 'Lengan_Kiri', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
     { bagian: 'Lengan_Kanan', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
     { bagian: 'Tangan_Kiri', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
-    { bagian: 'Tangan_Kanan', sendiY: TINGGI_BAHU, sendiZ: -0.025 }
+    { bagian: 'Tangan_Kanan', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
+    // Strip neon biru & logo emas di lengan ikut berayun dengan lengan
+    // (lengan hitam menyatu dengan torso hitam — strip biru/logo emas
+    // yang kontras itulah yang membuat ayunan lengan TERLIHAT).
+    { bagian: 'Strip_Lengan_Kiri', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
+    { bagian: 'Strip_Lengan_Kanan', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
+    { bagian: 'Logo_Lengan', sendiY: TINGGI_BAHU, sendiZ: -0.025 }
   ];
 
   // Baca & simpan posisi dasar anggota badan karakter (sekali per karakter).
@@ -147,7 +153,9 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
       Kaki_Kiri: ayun.kakiKiri, Kaki_Kanan: ayun.kakiKanan,
       Sepatu_Kiri: ayun.kakiKiri, Sepatu_Kanan: ayun.kakiKanan,
       Lengan_Kiri: ayun.lenganKiri, Lengan_Kanan: ayun.lenganKanan,
-      Tangan_Kiri: ayun.lenganKiri, Tangan_Kanan: ayun.lenganKanan
+      Tangan_Kiri: ayun.lenganKiri, Tangan_Kanan: ayun.lenganKanan,
+      Strip_Lengan_Kiri: ayun.lenganKiri, Strip_Lengan_Kanan: ayun.lenganKanan,
+      Logo_Lengan: ayun.lenganKanan
     };
     for (const a of ANGGOTA_JALAN) {
       const d = daftar[a.bagian];
