@@ -97,6 +97,35 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     }
   });
 
+  // Warna TANAH & LANTAI (2026-12-11 15:46, permintaan Angga: tanah coklat
+  // & tidak bercahaya): di .glb, Tanah_Depan (Abu_Terakota abu gelap) &
+  // Pelat_Lantai1 (Lantai1_Krem krem) TETAP tampak putih menyala di browser
+  // (?v=49) meski cahaya sudah diturunkan — permukaan horizontal menerima
+  // cahaya maksimum & warnanya tercuci. Jadi warnanya diatur di sini secara
+  // eksplisit saat .glb dimuat: tanah COKLAT tanah (#6B4226) & lantai krem
+  // kayu hangat (#A67C52), keduanya DOFF (roughness 1, metalness 0,
+  // emissive hitam) agar tidak berkilau/bercahaya. Material di-clone agar
+  // tidak memengaruhi mesh lain yang kebetulan memakai material sama.
+  useEffect(() => {
+    if (!gltf?.scene) return;
+    const WARNA_TANAH_LANTAI = {
+      Tanah_Depan: '#6B4226',
+      Pelat_Lantai1: '#A67C52'
+    };
+    gltf.scene.traverse((obj) => {
+      const warna = WARNA_TANAH_LANTAI[obj.name];
+      if (!warna || !obj.isMesh) return;
+      const mat = obj.material;
+      if (!mat) return;
+      const baru = mat.clone();
+      baru.color.set(warna);
+      baru.roughness = 1.0;
+      baru.metalness = 0.0;
+      if (baru.emissive) baru.emissive.set('#000000');
+      obj.material = baru;
+    });
+  }, [gltf]);
+
   useEffect(() => {
     if (gltf?.scene) onLoaded?.(gltf.scene);
   }, [gltf, onLoaded]);
