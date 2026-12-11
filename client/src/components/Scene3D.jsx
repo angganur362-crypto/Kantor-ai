@@ -112,7 +112,9 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
   useEffect(() => {
     if (!gltf?.scene) return;
     gltf.scene.traverse((obj) => {
-      if (obj.name === 'Tanah_Depan' || obj.name === 'Pelat_Lantai1') {
+      if (obj.name === 'Tanah_Depan' || obj.name === 'Pelat_Lantai1'
+        || obj.name === 'Pelat_Lantai2_Barat' || obj.name === 'Pelat_Lantai2_Timur'
+        || obj.name === 'Pelat_Lantai2_Depan' || obj.name === 'Pelat_Lantai2_Belakang') {
         obj.visible = false;
       }
     });
@@ -173,6 +175,29 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
       </mesh>
       <mesh position={[0, 0.35, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[24, 16]} />
+        <meshBasicMaterial color="#A67C52" side={THREE.DoubleSide} />
+      </mesh>
+      {/* Bidang LANTAI 2 aplikasi (2026-12-11 22:43, laporan Angga: L2 masih
+          terang, minta seperti L1): 4 bidang mengikuti potongan pelat L2
+          asli (membiarkan lubang tangga tengah terbuka X -1.5..1.5,
+          Z -4..1) — Barat 10.5x16 di [-6.75, 4.35, 0], Timur 10.5x16 di
+          [6.75, 4.35, 0], Depan 3x7 di [0, 4.35, 4.5], Belakang 3x4 di
+          [0, 4.35, -6]. Warna SAMA seperti L1: krem kayu hangat #A67C52,
+          meshBasicMaterial (tanpa cahaya, doff) + DoubleSide. */}
+      <mesh position={[-6.75, 4.35, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[10.5, 16]} />
+        <meshBasicMaterial color="#A67C52" side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[6.75, 4.35, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[10.5, 16]} />
+        <meshBasicMaterial color="#A67C52" side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 4.35, 4.5]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[3, 7]} />
+        <meshBasicMaterial color="#A67C52" side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 4.35, -6]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[3, 4]} />
         <meshBasicMaterial color="#A67C52" side={THREE.DoubleSide} />
       </mesh>
       {/* Cincin sorot agen di tiap slot aktif.
