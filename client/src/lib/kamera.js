@@ -11,17 +11,18 @@
 // REDESAIN (2026-12-11): gedung baru 24 lebar (X -12..+12) x 16 dalam
 // (Y -8..+8), 2 lantai terbuka tanpa atap, tinggi dinding ~5,8.
 // Default = isometrik dari BARAT DAYA (depan-kiri), seperti gambar
-// referensi. Pelajaran ?v=46: kamera RENDAH (Y=6) membuat alas
-// menyentuh tepi bawah kanvas di semua tampilan; kamera TINGGI
-// (Y=9, v42) tidak punya masalah itu. Perbaikan: kamera DINAIKKAN
-// lagi (Y 6->9) & target 2->2.5 agar alas ada jarak ke bawah;
-// jarak ~22 (tengah). Tur disamakan (pusat 1.5->2, tinggi 6->8).
+// referensi. Pelajaran ?v=47: menaikkan kamera (Y=9) TIDAK memperbaiki
+// alas menyentuh bawah (0px) — alas tetap di tepi bawah di v44-v47
+// apa pun tinggi/targetnya. Penyebab: target terlalu TINGGI sehingga
+// gedung bergeser TURUN di bingkai. Perbaikan: target DITURUNKAN
+// drastis (Y 2.5->0.5, dekat alas) agar gedung bergeser NAIK dan
+// alas ada jarak ke bawah. Kamera tetap [-8,9,20] (jarak ~22).
 export const POSISI_DEFAULT = [-8, 9, 20];
-export const TARGET_DEFAULT = [0, 2.5, 0];
+export const TARGET_DEFAULT = [0, 0.5, 0];
 
 // Pusat orbit tur 360 (tengah gedung secara vertikal) + radius/tinggi orbit.
-// Dinaikkan mengikuti tampilan awal agar alas tidak menyentuh bawah.
-export const TUR_PUSAT = [0, 2, 0];
+// Diturunkan mengikuti target agar alas tidak menyentuh bawah saat tur.
+export const TUR_PUSAT = [0, 1, 0];
 export const TUR_RADIUS = 20;
 export const TUR_TINGGI = 8;
 

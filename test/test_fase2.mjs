@@ -29,7 +29,7 @@ cek('Angle atas posisi (0,25,2) — sedikit miring dari vertikal agar up tidak d
 cek('Angle pejalan tinggi mata 1.7 (sumbu Y)', sudutKamera('pejalan').posisi[1] === 1.7);
 cek('Reset = posisi default (-8,9,20)', JSON.stringify(sudutKamera('reset').posisi) === JSON.stringify([-8, 9, 20]));
 cek('Sudut tidak dikenal -> null', sudutKamera('tidak-ada') === null);
-let pos = [-8, 9, 20], tgt = [0, 2.5, 0];
+let pos = [-8, 9, 20], tgt = [0, 0.5, 0];
 for (let i = 0; i < 80; i++) {
   const h = langkahLerp(pos, tgt, [0, 4, 18], [0, 2, 0], 0.08);
   pos = h.posisi; tgt = h.target;
