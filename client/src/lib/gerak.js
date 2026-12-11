@@ -23,7 +23,7 @@ export const AMBANG_TIBA = 0.3; // meter
 export const KECEPATAN_PUTAR = 3.0; // radian/detik saat belok
 export const PANJANG_LANGKAH = 0.6; // meter per langkah
 export const AYUN_KAKI = 0.5; // radian ayunan kaki
-export const AYUN_LENGAN = 0.55; // radian ayunan lengan (berlawanan kaki)
+export const AYUN_LENGAN = 0.8; // radian ayunan lengan (berlawanan kaki) — 0,8 rad (~46°) agar TERLIHAT jelas (lengan hitam di atas torso hitam; ?v=66 hanya menangkap miring 5-15°)
 export const AMPLITUDO_LAMBAI = 0.04; // naik-turun badan saat jalan (meter)
 export const TINGGI_PINGGUL = 0.88; // sumbu putar kaki (meter, dari .glb)
 export const TINGGI_BAHU = 1.36; // sumbu putar lengan (meter, dari .glb)

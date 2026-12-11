@@ -81,7 +81,7 @@ cek('putarHalus: selisih besar dibatasi kecepatan putar', Math.abs(putarHalus(0,
 cek('putarHalus: bungkus sudut lewat jalur terpendek', Math.abs(putarHalus(3.0, -3.0, 0.05) - 3.15) < 1e-9);
 cek('faseLangkah: 0 -> 0, 1,2 m -> 2PI (satu siklus)', faseLangkah(0) === 0 && Math.abs(faseLangkah(1.2) - 2 * Math.PI) < 1e-9);
 cek('ayunanJalan fase 0: kaki netral, lambai maksimal', (() => { const a = ayunanJalan(0); return a.kakiKiri === 0 && a.kakiKanan === 0 && Math.abs(a.lambai - 0.04) < 1e-9; })());
-cek('ayunanJalan fase PI/2: kaki berlawanan, lengan berlawanan kaki sesisi, lambai 0', (() => { const a = ayunanJalan(Math.PI / 2); return Math.abs(a.kakiKiri - 0.5) < 1e-9 && Math.abs(a.kakiKanan + 0.5) < 1e-9 && Math.abs(a.lenganKiri + 0.55) < 1e-9 && Math.abs(a.lenganKanan - 0.55) < 1e-9 && Math.abs(a.lambai) < 1e-9; })());
+cek('ayunanJalan fase PI/2: kaki berlawanan, lengan berlawanan kaki sesisi, lambai 0', (() => { const a = ayunanJalan(Math.PI / 2); return Math.abs(a.kakiKiri - 0.5) < 1e-9 && Math.abs(a.kakiKanan + 0.5) < 1e-9 && Math.abs(a.lenganKiri + 0.8) < 1e-9 && Math.abs(a.lenganKanan - 0.8) < 1e-9 && Math.abs(a.lambai) < 1e-9; })());
 cek('putarTitikMengitariSendi: sudut 0 = titik tetap', (() => { const p = putarTitikMengitariSendi({ x: 0.1, y: 0.465, z: 0 }, { x: 0.1, y: 0.88, z: 0 }, 0); return Math.abs(p.y - 0.465) < 1e-9 && Math.abs(p.z) < 1e-9; })());
 cek('putarTitikMengitariSendi: 90 derajat kaki ayun maju 0,415 m', (() => { const p = putarTitikMengitariSendi({ x: 0.1, y: 0.465, z: 0 }, { x: 0.1, y: 0.88, z: 0 }, Math.PI / 2); return Math.abs(p.y - 0.88) < 1e-9 && Math.abs(p.z + 0.415) < 1e-9; })());
 
