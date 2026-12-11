@@ -13,6 +13,70 @@
 export const KECEPATAN_JALAN = 1.2; // meter/detik
 export const AMBANG_TIBA = 0.3; // meter
 
+// JALAN SEPERTI MANUSIA (2026-12-11 23:35, laporan Angga: jalannya kaya
+// hantu, belok kiri/kanan harus muter seperti manusia asli, kaya Roblox).
+// Sebelumnya rotasi langsung diset ke arah segmen (snap instan) dan badan
+// meluncur tanpa gerak kaki — jadi seperti hantu melayang. Perbaikan:
+// (1) putar badan BERTAHAP menuju arah gerak (maks KECEPATAN_PUTAR
+// radian/detik); (2) ayunan kaki/lengan + lambai badan prosedural
+// (karakter .glb statis, tanpa armature — gerak dihitung aplikasi).
+export const KECEPATAN_PUTAR = 3.0; // radian/detik saat belok
+export const PANJANG_LANGKAH = 0.6; // meter per langkah
+export const AYUN_KAKI = 0.5; // radian ayunan kaki
+export const AYUN_LENGAN = 0.35; // radian ayunan lengan (berlawanan kaki)
+export const AMPLITUDO_LAMBAI = 0.02; // naik-turun badan saat jalan (meter)
+export const TINGGI_PINGGUL = 0.88; // sumbu putar kaki (meter, dari .glb)
+export const TINGGI_BAHU = 1.36; // sumbu putar lengan (meter, dari .glb)
+
+// Putar halus menuju arah target: kembalikan rotasi baru setelah memutar
+// paling banyak kecepatanPutar*dt radian ke arah terdekat. Menangani
+// bungkus sudut (-PI..PI) agar selalu lewat jalur terpendek.
+export function putarHalus(rotasiSaatIni, rotasiTarget, dt, kecepatanPutar = KECEPATAN_PUTAR) {
+  let selisih = rotasiTarget - rotasiSaatIni;
+  while (selisih > Math.PI) selisih -= 2 * Math.PI;
+  while (selisih <= -Math.PI) selisih += 2 * Math.PI;
+  const maks = kecepatanPutar * dt;
+  if (Math.abs(selisih) <= maks) return rotasiTarget;
+  return rotasiSaatIni + Math.sign(selisih) * maks;
+}
+
+// Fase langkah (radian) dari jarak tempuh. Satu siklus penuh (kiri+kanan)
+// = 2 langkah = 1,2 m.
+export function faseLangkah(jarakTempuh) {
+  return (jarakTempuh / (2 * PANJANG_LANGKAH)) * 2 * Math.PI;
+}
+
+// Sudut ayunan kaki/lengan & lambai badan pada fase tertentu.
+// Kaki kiri/kanan berlawanan; lengan berlawanan dengan kaki sesisi;
+// badan naik saat kaki berpapasan (fase 0, PI), turun saat kaki membuka.
+export function ayunanJalan(fase) {
+  const s = Math.sin(fase);
+  return {
+    kakiKiri: s * AYUN_KAKI,
+    kakiKanan: -s * AYUN_KAKI,
+    lenganKiri: -s * AYUN_LENGAN,
+    lenganKanan: s * AYUN_LENGAN,
+    lambai: (0.5 + 0.5 * Math.cos(2 * fase)) * AMPLITUDO_LAMBAI
+  };
+}
+
+// Putar satu titik mengitari sendi (sumbu X, ayunan maju-mundur) —
+// kembalikan posisi baru. titik & sendi: {x,y,z} ruang lokal karakter.
+// Dipakai agar kaki/lengan berputar dari pinggul/bahu, bukan dari tengah
+// mesh (pivot mesh ada di tengah badan bagian itu).
+export function putarTitikMengitariSendi(titik, sendi, sudut) {
+  const dx = titik.x - sendi.x;
+  const dy = titik.y - sendi.y;
+  const dz = titik.z - sendi.z;
+  const c = Math.cos(sudut);
+  const s = Math.sin(sudut);
+  return {
+    x: sendi.x + dx,
+    y: sendi.y + dy * c - dz * s,
+    z: sendi.z + dy * s + dz * c
+  };
+}
+
 // Waypoint (koordinat Blender Z-up) — sama dengan karakter_redesain.json.
 export const WAYPOINT = {
   tangga_kaki_L1: { x: 0, y: -2.0, z: 0.3 },

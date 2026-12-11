@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
-import { ANAK_TANGGA, WAYPOINT, dekatTangga, jalurKeSlot, jepitDelta, keadaanGerak, panjangJalur, posisiDiJalur, ruteInspeksiCEO, sudahTiba } from '../client/src/lib/gerak.js';
+import { ANAK_TANGGA, WAYPOINT, ayunanJalan, dekatTangga, faseLangkah, jalurKeSlot, jepitDelta, keadaanGerak, panjangJalur, posisiDiJalur, putarHalus, putarTitikMengitariSendi, ruteInspeksiCEO, sudahTiba } from '../client/src/lib/gerak.js';
 import { TAHAP_PROYEK, slugProyek, validasiNamaBerkas, validasiTahap } from '../client/src/lib/proyek.js';
 import { BATAS_ULANG, bolehHandoffLagi } from '../client/src/lib/handoff.js';
 import { buatNotulen, giliranTersisa, rapatPenuh } from '../client/src/lib/rapat.js';
@@ -75,6 +75,15 @@ cek('sudahTiba: dekat = tiba, jauh = belum', sudahTiba({ x: 0, y: 0, z: 0 }, { x
 cek('jepitDelta: 10 -> 0.05, 0.01 tetap, negatif -> 0', jepitDelta(10) === 0.05 && jepitDelta(0.01) === 0.01 && jepitDelta(-1) === 0);
 cek('keadaanGerak: berdiri/berjalan/naik-tangga', keadaanGerak({ bergerak: false, diTangga: false }) === 'berdiri' && keadaanGerak({ bergerak: true, diTangga: false }) === 'berjalan' && keadaanGerak({ bergerak: true, diTangga: true }) === 'naik-tangga');
 cek('dekatTangga: di tangga lurus = ya, di meja = tidak', dekatTangga({ x: 0, y: 1, z: 2 }) && !dekatTangga({ x: -7.8, y: 1.95, z: 0.3 }));
+// Jalan seperti manusia (2026-12-11 23:35): putar bertahap, ayunan kaki/lengan, lambai.
+cek('putarHalus: selisih kecil langsung sampai target', putarHalus(0, 0.1, 0.05) === 0.1);
+cek('putarHalus: selisih besar dibatasi kecepatan putar', Math.abs(putarHalus(0, 1.0, 0.05) - 0.15) < 1e-9 && Math.abs(putarHalus(0, -1.0, 0.05) + 0.15) < 1e-9);
+cek('putarHalus: bungkus sudut lewat jalur terpendek', Math.abs(putarHalus(3.0, -3.0, 0.05) - 3.15) < 1e-9);
+cek('faseLangkah: 0 -> 0, 1,2 m -> 2PI (satu siklus)', faseLangkah(0) === 0 && Math.abs(faseLangkah(1.2) - 2 * Math.PI) < 1e-9);
+cek('ayunanJalan fase 0: kaki netral, lambai maksimal', (() => { const a = ayunanJalan(0); return a.kakiKiri === 0 && a.kakiKanan === 0 && Math.abs(a.lambai - 0.02) < 1e-9; })());
+cek('ayunanJalan fase PI/2: kaki berlawanan, lengan berlawanan kaki sesisi, lambai 0', (() => { const a = ayunanJalan(Math.PI / 2); return Math.abs(a.kakiKiri - 0.5) < 1e-9 && Math.abs(a.kakiKanan + 0.5) < 1e-9 && Math.abs(a.lenganKiri + 0.35) < 1e-9 && Math.abs(a.lenganKanan - 0.35) < 1e-9 && Math.abs(a.lambai) < 1e-9; })());
+cek('putarTitikMengitariSendi: sudut 0 = titik tetap', (() => { const p = putarTitikMengitariSendi({ x: 0.1, y: 0.465, z: 0 }, { x: 0.1, y: 0.88, z: 0 }, 0); return Math.abs(p.y - 0.465) < 1e-9 && Math.abs(p.z) < 1e-9; })());
+cek('putarTitikMengitariSendi: 90 derajat kaki ayun maju 0,415 m', (() => { const p = putarTitikMengitariSendi({ x: 0.1, y: 0.465, z: 0 }, { x: 0.1, y: 0.88, z: 0 }, Math.PI / 2); return Math.abs(p.y - 0.88) < 1e-9 && Math.abs(p.z + 0.415) < 1e-9; })());
 
 // 2. Logika proyek/handoff/rapat
 cek('Tahap proyek 6: ide..publikasi', TAHAP_PROYEK.length === 6 && TAHAP_PROYEK[0].id === '01-ide' && TAHAP_PROYEK[5].id === '06-publikasi');

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CAHAYA_AMBIEN, CAHAYA_MALAM_INTERIOR, CAHAYA_MATAHARI, WARNA_LATAR } from '../lib/preset';
 import { POSISI_DEFAULT, TARGET_DEFAULT, TUR_PUSAT, TUR_RADIUS, TUR_TINGGI } from '../lib/kamera';
 import { cariKarakter, labelTampil } from '../lib/interaksi';
-import { dekatTangga, jalurKeSlot, jepitDelta, KECEPATAN_JALAN, keadaanGerak, panjangJalur, posisiDiJalur, ruteInspeksiCEO } from '../lib/gerak';
+import { ayunanJalan, dekatTangga, faseLangkah, jalurKeSlot, jepitDelta, KECEPATAN_JALAN, keadaanGerak, panjangJalur, posisiDiJalur, putarHalus, putarTitikMengitariSendi, ruteInspeksiCEO, TINGGI_BAHU, TINGGI_PINGGUL } from '../lib/gerak';
 import slots from '../data/slots.json';
 
 // REDESAIN (2026-12-11): model baru STATIS (tanpa animasi baked di .glb) —
@@ -19,6 +19,52 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
   const gltf = useGLTF('/kantor-ai.glb?v=6');
   const gerakRef = useRef(null);
   const keadaanRef = useRef({});
+  // Posisi dasar anggota badan per karakter (lokal karakter, dibaca dari
+  // .glb saat gerak pertama kali) — untuk animasi jalan prosedural.
+  const anggotaRef = useRef({});
+
+  // Anggota badan yang diayun saat jalan: kaki+sepatu mengitari pinggul,
+  // lengan+tangan mengitari bahu. Sendi Z: pinggul di Z=0, bahu di Z=-0,025
+  // (dari .glb). X sendi = X anggota (sendi tepat di atas anggota).
+  const ANGGOTA_JALAN = [
+    { bagian: 'Kaki_Kiri', sendiY: TINGGI_PINGGUL, sendiZ: 0 },
+    { bagian: 'Kaki_Kanan', sendiY: TINGGI_PINGGUL, sendiZ: 0 },
+    { bagian: 'Sepatu_Kiri', sendiY: TINGGI_PINGGUL, sendiZ: 0 },
+    { bagian: 'Sepatu_Kanan', sendiY: TINGGI_PINGGUL, sendiZ: 0 },
+    { bagian: 'Lengan_Kiri', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
+    { bagian: 'Lengan_Kanan', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
+    { bagian: 'Tangan_Kiri', sendiY: TINGGI_BAHU, sendiZ: -0.025 },
+    { bagian: 'Tangan_Kanan', sendiY: TINGGI_BAHU, sendiZ: -0.025 }
+  ];
+
+  // Baca & simpan posisi dasar anggota badan karakter (sekali per karakter).
+  const ambilAnggota = (karakter) => {
+    if (anggotaRef.current[karakter]) return anggotaRef.current[karakter];
+    const daftar = {};
+    for (const a of ANGGOTA_JALAN) {
+      const mesh = gltf.scene.getObjectByName(`${karakter}_${a.bagian}`);
+      if (!mesh) continue;
+      daftar[a.bagian] = {
+        mesh,
+        dasar: { x: mesh.position.x, y: mesh.position.y, z: mesh.position.z },
+        sendi: { x: mesh.position.x, y: a.sendiY, z: a.sendiZ }
+      };
+    }
+    anggotaRef.current[karakter] = daftar;
+    return daftar;
+  };
+
+  // Kembalikan semua anggota badan ke posisi/rotasi dasar (saat berhenti).
+  const resetAnggota = (karakter) => {
+    const daftar = anggotaRef.current[karakter];
+    if (!daftar) return;
+    for (const a of ANGGOTA_JALAN) {
+      const d = daftar[a.bagian];
+      if (!d) continue;
+      d.mesh.position.set(d.dasar.x, d.dasar.y, d.dasar.z);
+      d.mesh.rotation.set(0, 0, 0);
+    }
+  };
 
   const laporkanKeadaan = (karakter, keadaan) => {
     if (keadaanRef.current[karakter] !== keadaan) {
@@ -76,6 +122,9 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
   }, [tujuanGerak, gltf]);
 
   // Kemudikan karakter sepanjang jalur (delta dijepit agar tidak lompat).
+  // JALAN SEPERTI MANUSIA (2026-12-11 23:35): badan berputar BERTAHAP
+  // (putarHalus) saat belok — bukan snap instan; kaki/lengan diayun +
+  // badan melambai naik-turun agar tidak meluncur seperti hantu.
   useFrame((_, delta) => {
     const g = gerakRef.current;
     if (!g || !gltf?.scene) return;
@@ -86,12 +135,31 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     const pos = posisiDiJalur(g.jalur, g.jarakTempuh);
     // pos ada di koordinat Blender (Z-up) dari lib/gerak; konversi ke
     // three.js (Y-up): Blender (x,y,z) -> three.js (x,z,-y).
-    obj.position.set(pos.x, pos.z, -pos.y);
-    // Sumbu putar vertikal: Blender Z -> three.js Y.
-    if (!pos.selesai) obj.rotation.y = pos.rotasiZ;
+    const ayun = ayunanJalan(faseLangkah(g.jarakTempuh));
+    obj.position.set(pos.x, pos.z + ayun.lambai, -pos.y);
+    // Sumbu putar vertikal: Blender Z -> three.js Y. Putar BERTAHAP
+    // menuju arah gerak (manusia muter badan saat belok, bukan snap).
+    if (!pos.selesai) obj.rotation.y = putarHalus(obj.rotation.y, pos.rotasiZ, dt);
+    // Ayunan kaki/lengan mengitari sendi (pinggul/bahu), plus sepatu &
+    // tangan mengikuti anggota yang sama.
+    const daftar = ambilAnggota(g.karakter);
+    const sudut = {
+      Kaki_Kiri: ayun.kakiKiri, Kaki_Kanan: ayun.kakiKanan,
+      Sepatu_Kiri: ayun.kakiKiri, Sepatu_Kanan: ayun.kakiKanan,
+      Lengan_Kiri: ayun.lenganKiri, Lengan_Kanan: ayun.lenganKanan,
+      Tangan_Kiri: ayun.lenganKiri, Tangan_Kanan: ayun.lenganKanan
+    };
+    for (const a of ANGGOTA_JALAN) {
+      const d = daftar[a.bagian];
+      if (!d) continue;
+      const p = putarTitikMengitariSendi(d.dasar, d.sendi, sudut[a.bagian]);
+      d.mesh.position.set(p.x, p.y, p.z);
+      d.mesh.rotation.x = sudut[a.bagian];
+    }
     laporkanKeadaan(g.karakter, keadaanGerak({ bergerak: !pos.selesai, diTangga: dekatTangga(pos) }));
     if (pos.selesai) {
       gerakRef.current = null;
+      resetAnggota(g.karakter);
       laporkanKeadaan(g.karakter, 'berdiri');
       onTiba?.({ karakter: g.karakter, label: g.label });
     }
