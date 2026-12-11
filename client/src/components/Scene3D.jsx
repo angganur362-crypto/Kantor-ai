@@ -119,18 +119,22 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     if (gltf?.scene) onLoaded?.(gltf.scene);
   }, [gltf, onLoaded]);
 
-  // Gedung latar diperkecil (skala 0.65) agar tidak mendominasi /
-  // menutupi gedung utama: aslinya ada yang 14 m (lebih tinggi dari
-  // gedung utama 8,8 m) dan terlalu dekat sehingga memenuhi bingkai
-  // dan menutupi gedung saat tur berputar. Dijaga sekali saja (ref)
-  // agar tidak menyusut berulang.
+  // Gedung latar diperkecil (skala 0.5) dan didorong menjauh (1.3x) agar
+  // tidak mendominasi / menutupi gedung utama: aslinya ada yang 14 m
+  // (lebih tinggi dari gedung utama 8,8 m) dan terlalu dekat sehingga
+  // memenuhi bingkai dan menutupi gedung saat tur berputar. Posisi Y
+  // ikut diskalakan agar gedung tetap menapak tanah (tidak melayang).
+  // Dijaga sekali saja (ref) agar tidak menyusut berulang.
   const latarDiskalakan = useRef(false);
   useEffect(() => {
     if (!gltf?.scene || latarDiskalakan.current) return;
     latarDiskalakan.current = true;
     gltf.scene.traverse((obj) => {
       if (obj.name && obj.name.startsWith('Gedung_Latar')) {
-        obj.scale.multiplyScalar(0.65);
+        obj.scale.multiplyScalar(0.5);
+        obj.position.x *= 1.3;
+        obj.position.z *= 1.3;
+        obj.position.y *= 0.5;
       }
     });
   }, [gltf]);
