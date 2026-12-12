@@ -16,7 +16,7 @@ export const KARAKTER_BERJALAN = ['Angga', 'Bagas', 'Citra', 'Dimas', 'Kirana', 
 function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded, agenNonaktif, tujuanGerak, onKeadaan, onTiba }) {
   // ?v=4 = cache-busting: paksa browser mengunduh .glb REDESAIN
   // (kantor 2 lantai terbuka), bukan memakai .glb lama yang tersimpan di cache.
-  const gltf = useGLTF('/kantor-ai.glb?v=6');
+  const gltf = useGLTF('/kantor-ai.glb?v=7');
   const gerakRef = useRef(null);
   const keadaanRef = useRef({});
   // Pivot sendi per karakter (Group di pinggul/bahu) — untuk animasi jalan.
