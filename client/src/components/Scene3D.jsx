@@ -201,6 +201,7 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
     const WARNA_BASIC = {
       Meja_Kayu_Muda: '#C8A06A',
       Meja_Rapat_Kayu: '#8A6A4A',
+      Meja_Kayu_Gelap: '#6A4A2A',
       Tanaman_Hijau: '#4D7C4A',
       Pot_Tanaman: '#8A5A3A',
       Kulit_Sawo: '#CEAD95',
@@ -209,7 +210,18 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
       Rambut_Pirang: '#EDDAAA',
       Celana_Sepatu_Hitam: '#1A1A1A',
       Agen_Neon_Biru: '#2A6FD6',
-      Agen_Logo_Emas: '#D4A019'
+      Agen_Logo_Emas: '#D4A019',
+      // Koreksi warna laporan Angga 2026-12-12 10:01 WIB (meja CEO, sofa,
+      // kursi, tangga, tembok, galon, mesin masih putih): material gelap
+      // & dinding krem juga tercuci putih oleh cahaya (meshStandard),
+      // jadi ikut jadi BasicMaterial agar warnanya tampil persis.
+      Sofa_Abu: '#3A3A3A',
+      Hitam: '#1A1A1A',
+      Server_Hitam: '#14141A',
+      Layar_Biru: '#2A6FD6',
+      Dinding_Krem: '#D8CBB0',
+      Putih: '#F0F0F0',
+      Kulkas_Putih: '#E8E8E8'
     };
     gltf.scene.traverse((obj) => {
       if (!obj.isMesh) return;
