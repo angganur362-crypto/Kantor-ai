@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
-import { ANAK_TANGGA, WAYPOINT, ayunanJalan, dekatTangga, faseLangkah, jalurKeSlot, jepitDelta, keadaanGerak, panjangJalur, posisiDiJalur, putarHalus, putarTitikMengitariSendi, ruteInspeksiCEO, sudahTiba } from '../client/src/lib/gerak.js';
+import { ANAK_TANGGA, WAYPOINT, ayunanJalan, dekatTangga, faseLangkah, jalurKeSlot, jalurL1 as buatJalurL1, jepitDelta, keadaanGerak, panjangJalur, posisiDiJalur, putarHalus, putarTitikMengitariSendi, ruteInspeksiCEO, sudahTiba } from '../client/src/lib/gerak.js';
 import { TAHAP_PROYEK, slugProyek, validasiNamaBerkas, validasiTahap } from '../client/src/lib/proyek.js';
 import { BATAS_ULANG, bolehHandoffLagi } from '../client/src/lib/handoff.js';
 import { buatNotulen, giliranTersisa, rapatPenuh } from '../client/src/lib/rapat.js';
@@ -37,7 +37,7 @@ const keL1 = { x: 3, y: 1.95, z: 0.3, lantai: 1 };
 const jalurL1 = jalurKeSlot(dariL1, keL1);
 cek('Jalur L1->L1: mulai dari posisi, akhir di tujuan', jalurL1[0].x === -7.8 && jalurL1[jalurL1.length - 1].x === 3 && jalurL1[jalurL1.length - 1].y === 1.95);
 cek('Jalur L1->L1: semua titik z=0.3 (tetap di lantai 1)', jalurL1.every((p) => p.z === 0.3));
-cek('Jalur L1->L1: lewat lorong tengah (0,0.5,0.3)', jalurL1.some((p) => p.x === 0 && p.y === 0.5 && p.z === 0.3));
+cek('Jalur L1->L1: lewat lorong selatan (y=-2.0, di selatan tangga, bukan menembus meja)', jalurL1.some((p) => p.y === -2.0 && p.z === 0.3));
 const keL2 = { x: -0.75, y: 4.0, z: 4.3, lantai: 2 };
 const jalurNaik = jalurKeSlot(dariL1, keL2);
 cek('Jalur L1->L2: melewati tangga (z naik ke 4.3)', jalurNaik.some((p) => p.z > 4.2) && jalurNaik[jalurNaik.length - 1].z === 4.3);
@@ -66,11 +66,33 @@ cek('Jalur L2->L1: anak tangga turun berurutan', (() => {
 const ruteCEO = ruteInspeksiCEO();
 cek('Rute inspeksi CEO: mulai & berakhir di meja CEO (-9,6.3,4.3)', ruteCEO[0].x === -9 && ruteCEO[0].y === 6.3 && ruteCEO[0].z === 4.3 && ruteCEO[ruteCEO.length - 1].x === -9 && ruteCEO[ruteCEO.length - 1].z === 4.3);
 cek('Rute inspeksi CEO: turun ke lantai 1 (ada titik z=0.3)', ruteCEO.some((p) => p.z === 0.3));
-cek('Rute inspeksi CEO: melewati lorong depan meja agen', ruteCEO.some((p) => p.x === -6 && p.y === 0.5) && ruteCEO.some((p) => p.x === 6 && p.y === 0.5));
+cek('Rute inspeksi CEO: melewati lorong depan meja agen (y=-2.0, selatan tangga)', ruteCEO.some((p) => p.x === -6 && p.y === -2.0) && ruteCEO.some((p) => p.x === 6 && p.y === -2.0));
 cek('Panjang jalur > 0', panjangJalur(jalurL1) > 0);
 cek('posisiDiJalur(0) = awal', (() => { const p = posisiDiJalur(jalurL1, 0); return p.x === -7.8 && p.y === 1.95; })());
 cek('posisiDiJalur(panjang) = akhir + selesai', (() => { const p = posisiDiJalur(jalurL1, panjangJalur(jalurL1)); return p.selesai && p.x === 3; })());
 cek('posisiDiJalur tengah: ada rotasi hadap', (() => { const p = posisiDiJalur(jalurL1, 1); return Number.isFinite(p.rotasiZ); })());
+// Jalan mundur (laporan Angga 2026-12-12 10:10 WIB): hadap harus searah gerak.
+// Timur -> -PI/2, utara -> 0, barat -> PI/2, selatan -> PI.
+cek('rotasiZ: timur=-PI/2, utara=0, barat=PI/2, selatan=PI', (() => {
+  const r = (dx, dy) => posisiDiJalur([{ x: 0, y: 0, z: 0.3 }, { x: dx, y: dy, z: 0.3 }], 0.5).rotasiZ;
+  return Math.abs(r(1, 0) - (-Math.PI / 2)) < 0.01 && Math.abs(r(0, 1)) < 0.01
+    && Math.abs(r(-1, 0) - Math.PI / 2) < 0.01 && Math.abs(Math.abs(r(0, -1)) - Math.PI) < 0.01;
+})());
+// Jalan tembus (laporan Angga 2026-12-12 10:10 WIB): jalur L1 tidak boleh
+// masuk kotak meja (1,4x0,7 di tiap kolom x, baris y 2,5/4,5) atau tapak
+// tangga (|x|<1,5, y -0,85..3,65) saat masih di lantai 1 (z=0,3).
+cek('jalurL1: tidak menembus meja/tangga (baris belakang->depan, seberang)', (() => {
+  const kolomX = [-7.8, -6.2, -4.6, -3.0, 3.0, 4.6, 6.2, 7.8];
+  const diMeja = (p) => kolomX.some((dx) => Math.abs(p.x - dx) < 0.75) && ([2.5, 4.5].some((dy) => Math.abs(p.y - dy) < 0.4));
+  const diTangga = (p) => p.z === 0.3 && Math.abs(p.x) < 1.5 && p.y > -0.85 && p.y < 3.65;
+  const rute = [
+    buatJalurL1({ x: -7.8, y: 3.95, z: 0.3 }, { x: 7.8, y: 1.95, z: 0.3 }),
+    buatJalurL1({ x: 7.8, y: 3.95, z: 0.3 }, { x: -7.8, y: 3.95, z: 0.3 }),
+    buatJalurL1({ x: -7.8, y: 1.95, z: 0.3 }, { x: 3, y: 1.95, z: 0.3 }),
+    jalurKeSlot({ x: -7.8, y: 3.95, z: 0.3, lantai: 1 }, { x: -0.75, y: 4.0, z: 4.3, lantai: 2 })
+  ];
+  return rute.every((j) => j.every((p) => !diMeja(p) && !diTangga(p)));
+})());
 cek('sudahTiba: dekat = tiba, jauh = belum', sudahTiba({ x: 0, y: 0, z: 0 }, { x: 0.2, y: 0, z: 0 }) && !sudahTiba({ x: 0, y: 0, z: 0 }, { x: 5, y: 0, z: 0 }));
 cek('jepitDelta: 10 -> 0.05, 0.01 tetap, negatif -> 0', jepitDelta(10) === 0.05 && jepitDelta(0.01) === 0.01 && jepitDelta(-1) === 0);
 cek('keadaanGerak: berdiri/berjalan/naik-tangga', keadaanGerak({ bergerak: false, diTangga: false }) === 'berdiri' && keadaanGerak({ bergerak: true, diTangga: false }) === 'berjalan' && keadaanGerak({ bergerak: true, diTangga: true }) === 'naik-tangga');

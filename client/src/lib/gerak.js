@@ -93,14 +93,22 @@ export const WAYPOINT = {
   depan_FinanceRoom: { x: -5.25, y: -4.0, z: 4.3 },
   depan_Pantry: { x: 5.25, y: -4.0, z: 4.3 },
   pintu_masuk_L1: { x: 0, y: -8.0, z: 0.3 },
-  tengah_area_agen_L1: { x: 0, y: 0.5, z: 0.3 }
+  // Tengah area agen = hub transit L1. Dulu (0, 0.5): SALAH, titik itu
+  // berada DI DALAM tangga (anak tangga y -0,85..3,65, x -1,5..1,5) —
+  // agen yang lewat sana menembus tangga. Dipindah ke (0, -2.0), di
+  // selatan tangga (kaki tangga), lorong selatan yang bebas.
+  // (Beda dengan karakter_redesain.json/layout_redesain.json yang masih
+  // menulis 0.5 — nilai JSON itu yang keliru.)
+  tengah_area_agen_L1: { x: 0, y: -2.0, z: 0.3 }
 };
 
-// Titik jalan di depan kelompok meja (lorong tengah L1, Y=0.5) — dipakai
-// rute inspeksi CEO saat mengecek agen.
+// Titik jalan di depan kelompok meja (lorong selatan L1, Y=-2.0) — dipakai
+// rute inspeksi CEO saat mengecek agen. Dulu Y=0.5: SALAH, lorong itu
+// memotong tangga (x -1,5..1,5) sehingga CEO menembus tangga. Y=-2.0
+// berada di selatan tangga, bebas, tetap "di depan" kelompok meja.
 export const LORONG_INSPEKSI = [
-  { x: -6, y: 0.5, z: 0.3 },
-  { x: 6, y: 0.5, z: 0.3 }
+  { x: -6, y: -2.0, z: 0.3 },
+  { x: 6, y: -2.0, z: 0.3 }
 ];
 
 // 16 anak tangga LURUS tengah: X=0, Y -1 -> +3.8 (0,3/anak), Z 0,3 -> 4,3
@@ -139,8 +147,67 @@ export function dekatTangga(pos) {
   return Math.abs(pos.x) <= 1.6 && pos.y >= -1 && pos.y <= 3.8 && pos.z > 0.3 && pos.z < 4.3;
 }
 
-function dekat(pos, titik, ambang = 0.6) {
-  return Math.hypot(pos.x - titik.x, pos.y - titik.y) <= ambang;
+// Lorong bersih L1 (Blender) — agen jalan mengikuti lorong (axis-aligned),
+// bukan diagonal menembus meja/kursi/tangga. Laporan Angga 2026-12-12
+// 10:10 WIB: "jalannya jangan tembus ... lewat jalan yang sudah disediakan".
+// - Lorong selatan y=-2.0: di selatan tangga (anak pertama y=-0,85),
+//   bebas timur-barat; dipakai transit & menyeberang barat-timur.
+// - Lorong antar-meja y=3.1: antara meja depan (tepi utara y=2,85) dan
+//   kursi belakang (tepi selatan y~3,36); bebas, dipakai keluar/masuk
+//   baris belakang. (Diverifikasi: tidak ada objek di y 2,9..3,3.)
+// - Lorong depan kursi y=1.0: di selatan kursi depan (tepi selatan
+//   y~1,36); bebas, dipakai pindah antar meja depan yang sesisi.
+// - Sisi tangga x=±2: di luar lebar tangga (x -1,5..1,5); bebas naik-turun.
+export const Y_HUB_L1 = -2.0;
+export const Y_ANTAR_MEJA = 3.1;
+export const Y_DEPAN_KURSI = 1.0;
+export const X_SISI_TANGGA = 2.0;
+
+function hapusDuplikat(jalur) {
+  const hasil = [];
+  for (const p of jalur) {
+    const t = hasil[hasil.length - 1];
+    if (!t || Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z) > 0.01) hasil.push(p);
+  }
+  return hasil;
+}
+
+// Jalur L1 mengikuti lorong (axis-aligned). dari & ke: {x,y,z} di L1 (z=0.3).
+// Baris depan = y<3 (agen y=1,95); baris belakang = y>3 (agen y=3,95).
+export function jalurL1(dari, ke) {
+  const z = 0.3;
+  const belakang = (p) => p.y > 3;
+  const sisi = (x) => (x < 0 ? -X_SISI_TANGGA : X_SISI_TANGGA);
+  const sesisi = dari.x !== 0 && ke.x !== 0 && Math.sign(dari.x) === Math.sign(ke.x);
+  const seg = [];
+  if (!belakang(dari) && !belakang(ke) && sesisi) {
+    // Sesama baris depan, sesisi tangga: langsung lewat lorong depan kursi.
+    seg.push({ x: dari.x, y: Y_DEPAN_KURSI, z });
+    seg.push({ x: ke.x, y: Y_DEPAN_KURSI, z });
+  } else if (belakang(dari) && belakang(ke) && sesisi) {
+    // Sesama baris belakang, sesisi: langsung lewat lorong antar-meja.
+    seg.push({ x: dari.x, y: Y_ANTAR_MEJA, z });
+    seg.push({ x: ke.x, y: Y_ANTAR_MEJA, z });
+  } else {
+    // Keluar dari meja asal ke lorong selatan.
+    if (belakang(dari)) {
+      seg.push({ x: dari.x, y: Y_ANTAR_MEJA, z });
+      seg.push({ x: sisi(dari.x), y: Y_ANTAR_MEJA, z });
+      seg.push({ x: sisi(dari.x), y: Y_HUB_L1, z });
+    } else {
+      seg.push({ x: dari.x, y: Y_HUB_L1, z });
+    }
+    // Masuk ke meja tujuan dari lorong selatan.
+    if (belakang(ke)) {
+      seg.push({ x: sisi(ke.x), y: Y_HUB_L1, z });
+      seg.push({ x: sisi(ke.x), y: Y_ANTAR_MEJA, z });
+      seg.push({ x: ke.x, y: Y_ANTAR_MEJA, z });
+    } else {
+      seg.push({ x: ke.x, y: Y_HUB_L1, z });
+    }
+  }
+  seg.push({ x: ke.x, y: ke.y, z: ke.z });
+  return hapusDuplikat(seg);
 }
 
 // Koridor L2 (X=0) dari tangga menuju ruangan: utara (Y=4) untuk ruangan
@@ -157,42 +224,27 @@ function koridorKe(tujuan) {
 
 // Susun jalur (waypoint) dari posisi sekarang ke tujuan.
 // dari: {x,y,z,lantai} (lantai 1 atau 2). tujuan: {x,y,z,lantai}.
-// L1->L1 lewat lorong tengah (Y=0.5) agar tidak menabrak meja.
+// Segmen L1 lewat lorong bersih (jalurL1), bukan diagonal menembus meja.
 // Pindah lantai hanya lewat tangga lurus tengah.
 export function jalurKeSlot(dari, tujuan) {
   const lantaiDari = dari.lantai === 2 ? 2 : 1;
   const lantaiKe = tujuan.lantai === 2 ? 2 : 1;
   const posisi = { x: dari.x, y: dari.y, z: dari.z };
   const target = { x: tujuan.x, y: tujuan.y, z: tujuan.z };
-  const jalur = [posisi];
-  const tengah = WAYPOINT.tengah_area_agen_L1;
   const kaki = WAYPOINT.tangga_kaki_L1;
   const puncak = WAYPOINT.tangga_puncak_L2;
-
+  let jalur;
   if (lantaiDari === 1 && lantaiKe === 1) {
-    if (!dekat(posisi, tengah)) jalur.push(tengah);
-    jalur.push(target);
+    jalur = [posisi, ...jalurL1(posisi, target)];
   } else if (lantaiDari === 1 && lantaiKe === 2) {
-    if (!dekat(posisi, tengah)) jalur.push(tengah);
-    jalur.push(kaki);
-    jalur.push(...ANAK_TANGGA);
-    jalur.push(puncak);
-    jalur.push(...koridorKe(target));
-    jalur.push(target);
+    jalur = [posisi, ...jalurL1(posisi, kaki), ...ANAK_TANGGA, puncak, ...koridorKe(target), target];
   } else if (lantaiDari === 2 && lantaiKe === 1) {
-    jalur.push(...koridorKe(posisi).reverse());
-    jalur.push(puncak);
-    jalur.push(...[...ANAK_TANGGA].reverse());
-    jalur.push(kaki);
-    jalur.push(tengah);
-    jalur.push(target);
+    jalur = [posisi, ...koridorKe(posisi).reverse(), puncak, ...[...ANAK_TANGGA].reverse(), kaki, ...jalurL1(kaki, target)];
   } else {
     // Lantai 2 ke lantai 2: lewat koridor tengah, lalu ke tujuan.
-    jalur.push(...koridorKe(posisi).reverse());
-    jalur.push(...koridorKe(target));
-    jalur.push(target);
+    jalur = [posisi, ...koridorKe(posisi).reverse(), ...koridorKe(target), target];
   }
-  return jalur;
+  return hapusDuplikat(jalur);
 }
 
 // Rute INSPEKSI CEO (pulang-pergi): CEO Office L2 -> tangga tengah ->
@@ -216,7 +268,7 @@ export function ruteInspeksiCEO() {
     WAYPOINT.koridor_L2_utara,
     WAYPOINT.depan_CEOOffice
   ];
-  return [ceo, ...turun, ceo];
+  return hapusDuplikat([ceo, ...turun, ceo]);
 }
 
 export function panjangJalur(jalur) {
@@ -242,8 +294,12 @@ export function posisiDiJalur(jalur, jarakTempuh) {
       const x = a.x + (b.x - a.x) * t;
       const y = a.y + (b.y - a.y) * t;
       const z = a.z + (b.z - a.z) * t;
-      // Karakter menghadap +Y saat rotasi 0 (Blender): rotasi_z = atan2(dx, dy).
-      const rotasiZ = Math.atan2(b.x - a.x, b.y - a.y);
+      // Karakter menghadap +Y saat rotasi 0 (Blender). Arah hadap
+      // (-sin θ, cos θ) harus sama dengan arah gerak (dx, dy) ternormalisasi,
+      // jadi θ = atan2(-dx, dy). Sebelumnya atan2(dx, dy): benar hanya
+      // untuk utara/selatan; untuk timur/barat karakter menghadap
+      // BERLAWANAN arah gerak = jalan mundur (laporan Angga 2026-12-12).
+      const rotasiZ = Math.atan2(-(b.x - a.x), b.y - a.y);
       return { x, y, z, rotasiZ, selesai: false };
     }
     sisa -= seg;
