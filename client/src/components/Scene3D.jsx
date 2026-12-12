@@ -221,10 +221,26 @@ function Model({ preset, sakelar, labelState, onPilihAgen, onHoverAgen, onLoaded
       Layar_Biru: '#2A6FD6',
       Dinding_Krem: '#D8CBB0',
       Putih: '#F0F0F0',
-      Kulkas_Putih: '#E8E8E8'
+      // Kulkas jangan putih (laporan Angga 10:05 WIB): stainless steel.
+      Kulkas_Putih: '#B0B8C0'
+    };
+    // Wastafel toilet jangan putih (laporan Angga 10:05 WIB): biru baja.
+    // Pakai nama node karena material 'Putih' dipakai bersama dispenser,
+    // kasir & teks sign yang memang harus tetap putih.
+    const WARNA_NODE = {
+      Toilet_WastafelKaki: '#A8C0D8',
+      Toilet_WastafelBak: '#A8C0D8'
     };
     gltf.scene.traverse((obj) => {
       if (!obj.isMesh) return;
+      const warnaNode = WARNA_NODE[obj.name];
+      if (warnaNode) {
+        obj.material = new THREE.MeshBasicMaterial({
+          color: warnaNode,
+          side: THREE.DoubleSide
+        });
+        return;
+      }
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       let diubah = false;
       const baru = mats.map((mat) => {
